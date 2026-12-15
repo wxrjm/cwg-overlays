@@ -5,7 +5,7 @@
 <title>NC/SC Alerts Ticker - Warning Description</title>
 <!--
   Ticker: Warning Description
-  OBS Browser Source: 1920 x 142 (or full canvas; bar sits at the bottom). Transparent background.
+  OBS Browser Source: 1920 x 142 (bar is scaled to 80% by default; ?scale=1 for full size) (or full canvas; bar sits at the bottom). Transparent background.
   Layout: CWG logo at left | top bar = alert + "until" time | gold row = counties | white crawl = warning description.
   Priority mode is ON by default: while a Tornado, Severe T-storm or Flash Flood Warning is in effect, only those show
   (Tornado > Severe T-storm > Flash Flood). Add ?priority=off to cycle through everything instead.
@@ -19,10 +19,10 @@
     ?demo=1         fake alerts for styling/testing (a new tornado warning drops in after 15s)
 -->
 <style>
-  :root{--blue:#1974ff;--gold:#ffd23b;--navy:#10264f;--lw:236px;--r1:46px;--r2:38px;--r3:58px}
+  :root{--blue:#1974ff;--gold:#ffd23b;--navy:#10264f;--lw:236px;--r1:46px;--r2:38px;--r3:58px;--s:.8}
   html,body{margin:0;height:100%;background:transparent;overflow:hidden;
     font-family:"Segoe UI",Arial,Helvetica,sans-serif;-webkit-font-smoothing:antialiased}
-  #bar{position:absolute;left:0;right:0;bottom:0;height:calc(var(--r1) + var(--r2) + var(--r3));display:flex;
+  #bar{position:absolute;left:0;bottom:0;width:calc(100% / var(--s));transform:scale(var(--s));transform-origin:left bottom;height:calc(var(--r1) + var(--r2) + var(--r3));display:flex;
     background:#0c1b3d;box-shadow:0 -4px 18px rgba(0,0,0,.45)}
   #logoBox{flex:none;width:var(--lw);display:flex;align-items:center;justify-content:center;position:relative;z-index:3;
     background:linear-gradient(180deg,#2166cc,#0b2a66);border-right:4px solid #fff}
@@ -67,6 +67,8 @@ const MIN = Q.get('min') || 'all';
 const PRIORITY = Q.get('priority') !== 'off';   // priority mode: on by default
 const AREA = Q.get('area') || 'NC,SC';
 const CAP = +Q.get('cap') || 700;
+const SCALE = Math.min(1.5, Math.max(.4, +Q.get('scale') || .8));   // overall bar size
+document.documentElement.style.setProperty('--s', SCALE);
 const DEMO = Q.has('demo');
 const OK_STATES = AREA.split(',').map(s => s.trim());
 
