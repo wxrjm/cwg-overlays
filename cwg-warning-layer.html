@@ -480,7 +480,7 @@ function drawBroadcast(ctx,f,a,logo,tiles,view,others,counties){
   ctx.save();ctx.fillStyle='#fff';ctx.font=`800 24px ${F_TITLE}`;ctx.textAlign='left';ctx.textBaseline='middle';
   ctx.fillText(f.posted,74,1046);ctx.restore();
   hit('f-posted',70,1022,620,44);
-  drawBrand(ctx,'broadcast');
+  ctx.fillStyle='#ffffff';ctx.fillRect(0,1023,1920,4);
 }
 /* ============================ OBS LAYER ============================ */
 const Q=new URLSearchParams(location.search);
@@ -501,7 +501,7 @@ const order=(x,y)=>x.rank-y.rank||endOf(x)-endOf(y);
 
 function demoData(){
   const box=(lon,lat,w,h)=>({type:'Polygon',coordinates:[[[lon-w,lat-h*.5],[lon+w*.6,lat-h],[lon+w,lat+h*.6],[lon-w*.5,lat+h],[lon-w,lat-h*.5]]]});
-  const mk=(n,event,geom,areaDesc,desc,mins,extra)=>({geometry:geom,properties:{id:'demo'+n,event,severity:'Severe',areaDesc,description:desc,headline:event,
+  const mk=(n,event,geom,areaDesc,desc,mins,extra)=>({geometry:geom,properties:{id:'demo'+n,event,severity:'Severe',areaDesc,description:desc,headline:event,senderName:['NWS Raleigh NC','NWS Greenville-Spartanburg SC','NWS Columbia SC'][n-1],
     sent:new Date().toISOString(),ends:new Date(Date.now()+mins*6e4).toISOString(),parameters:extra||{}}});
   return {features:[
     mk(1,'Severe Thunderstorm Warning',box(-78.65,35.8,.28,.18),'Wake, NC; Johnston, NC; Franklin, NC','HAZARD...60 mph wind gusts and quarter size hail.\n\nIMPACT...Hail damage to vehicles and wind damage to roofs, siding, and trees is expected.',45),
@@ -523,10 +523,12 @@ async function poll(){
   }catch(e){$('err').textContent='NWS feed unavailable, retrying'}
 }
 
+/* "NWS Raleigh NC" -> " - NWS Raleigh" */
+function officeOf(a){const n=String(a.sender||'').trim().replace(/\s+[A-Z]{2}$/,'');return n?' - '+n:''}
 function fieldsFor(a){
   const tz=guessTZ(a.bbox),th=threatOf(a);
   return {title:th.title,banner:th.banner,bannerColor:th.bcolor,color:a.color,areas:formatAreas(a.areas,10),until:fmtUntil(new Date(endOf(a)),tz),
-    posted:fmtPosted(new Date(a.sent||Date.now()),tz).replace('Posted','Issued'),details:deriveDetails(a),tipsOn:CFG.tips,tips:tipsFor(a.event),
+    posted:fmtPosted(new Date(a.sent||Date.now()),tz).replace('Posted','Issued')+officeOf(a),details:deriveDetails(a),tipsOn:CFG.tips,tips:tipsFor(a.event),
     outside:'#0a2a5e',soutline:'#000000',lineColor:'#ffffff',basemap:CFG.base,radar:CFG.radar};
 }
 async function radarTiles(w,h,view){
