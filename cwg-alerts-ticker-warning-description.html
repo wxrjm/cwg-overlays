@@ -102,12 +102,13 @@ function countyInfo(p){
   const ugc = (p.geocode && p.geocode.UGC) || [];
   const county = ugc.length > 0 && ugc.every(u => u[2] === 'C');
   const sts = [...new Set(ugc.map(u => u.slice(0,2)).filter(s => OK_STATES.includes(s)))];
-  let names = (p.areaDesc || '').split(/;\s*/).map(s => s.trim()).filter(Boolean).map(s => {
-    const m = s.match(/^(.*),\s*([A-Z]{2})$/); return m ? {n:m[1], st:m[2]} : {n:s, st:null};
-  }).filter(o => !o.st || OK_STATES.includes(o.st)).map(o => o.n);
+  const list = (p.areaDesc || '').split(/;\s*/).map(x => x.trim()).filter(Boolean).map(x => {
+    const m = x.match(/^(.*),\s*([A-Z]{2})$/); return m ? {n:m[1], st:m[2]} : {n:x, st:(sts.length === 1 ? sts[0] : null)};
+  }).filter(o => !o.st || OK_STATES.includes(o.st));
+  // every area as "Name County, ST"
+  let names = list.map(o => o.n + (county ? ' County' : '') + (o.st ? ', ' + o.st : ''));
   if (!names.length) names = [p.areaDesc || 'NC/SC'];
-  const tail = (county ? (names.length > 1 ? ' counties' : ' county') : '') + (sts.length ? ', ' + sts.join('/') : '');
-  return {names, tail};
+  return {names, tail:''};
 }
 // the warning text that crawls along the bottom: description (cleaned) + safety instruction
 function crawlText(p){
@@ -232,26 +233,21 @@ const r1 = $('r1'), evt = $('evt'), untilEl = $('until'), r2 = $('r2'), r3 = $('
 let cur = null, cx = 0, cw = 0, last = performance.now(), pages = [], pageIdx = 0, pageTimer = null;
 
 const wid = t => { meas.textContent = t; return meas.getBoundingClientRect().width; };
-// pack the county list into rows that fit; if it doesn't all fit, the rows rotate every few seconds
-function countyPages(info){
-  const avail = r2.clientWidth - 52, names = info.names, full = names.join(', ') + info.tail;
-  if (wid(full) <= avail) return [full];
-  const out = []; let i = 0;
-  while (i < names.length){
-    let j = i, line = '';
-    while (j < names.length){
-      const test = names.slice(i, j + 1).join(', ');
-      const last = j === names.length - 1;
-      if (wid(test + (last ? info.tail : ' …')) > avail && j > i) break;
-      line = test; j++;
-    }
-    out.push(line + (j >= names.length ? info.tail : ' …')); i = j;
-  }
-  return out;
-}
+// county row: shows every area as "Name County, ST"; if the list is too wide it scrolls across the row
+let ctyRAF = 0;
 function setCounties(info){
-  clearInterval(pageTimer); pages = countyPages(info); pageIdx = 0; r2.textContent = pages[0];
-  if (pages.length > 1) pageTimer = setInterval(() => { pageIdx = (pageIdx + 1) % pages.length; r2.textContent = pages[pageIdx]; }, 4000);
+  cancelAnimationFrame(ctyRAF);
+  const full = info.names.join('   •   ') + info.tail;
+  r2.textContent = full;
+  if (wid(full) <= r2.clientWidth - 52) return;
+  const sp = document.createElement('span');
+  sp.style.cssText = 'display:inline-block;will-change:transform';
+  sp.textContent = full + '   •   ' + full;          // doubled for a seamless loop
+  r2.textContent = ''; r2.appendChild(sp);
+  const loopW = (wid(full + '   •   ')), spd = 90; let x = 0, last = performance.now();
+  const step = t => { x -= spd * Math.min(.1, (t - last) / 1000); last = t; if (x <= -loopW) x += loopW;
+    sp.style.transform = 'translateX(' + x + 'px)'; ctyRAF = requestAnimationFrame(step); };
+  ctyRAF = requestAnimationFrame(step);
 }
 function show(a){
   cur = a;
