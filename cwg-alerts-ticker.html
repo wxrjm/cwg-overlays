@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>CWG Alerts Ticker</title>
+<!--
+  CWG Alerts Ticker — OBS / Restream browser source
+  Created by Ricky Matthews
+
+  Live NWS alerts for the Carolinas. Left block reads ALERTS; top bar shows
+  the alert name + expiration; bottom bar rotates through the counties.
+  A new alert never interrupts the one on screen. Order: Tornado > Severe
+  T-Storm > Flash Flood > everything else by severity.
+
+  Browser source: 1920 x 1080, transparent background is automatic.
+
+  URL options (add after the file path, e.g. cwg-alerts-ticker.html?demo=1&page=5):
+    demo=1          sample alerts for testing layout
+    states=NC,SC    states to pull (default NC,SC)
+    page=4          seconds each page of counties stays up
+    min=7           minimum seconds an alert stays up
+    refresh=60      seconds between NWS checks
+    hide=1          slide the ticker off screen when there are no alerts
+    pos=top         put the ticker at the top instead of the bottom
+    bottom=0 side=0 offsets in pixels from the bottom / sides
+    scale=1         size multiplier (e.g. 0.75 for a 1280x720 canvas)
+    exclude=Special Weather Statement,Rip Current Statement
+                    alert types to skip (comma separated)
+    only=Tornado Warning,Severe Thunderstorm Warning
+                    show only these alert types
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --h1:64px;          /* top bar height */
+    --h2:52px;          /* bottom bar height */
+    --label:220px;      /* ALERTS block width */
+    --navy:#0B2A5B;
+    --blue:#1E5AA8;
+    --sky:#4FA3E0;
+    --alert:#1E5AA8;
+    --alert-text:#ffffff;
+    --bottom:0px;
+    --side:0px;
+  }
+  html,body{margin:0;padding:0;background:transparent;overflow:hidden;width:100%;height:100%;}
+  body{font-family:'Barlow Condensed','Arial Narrow',Arial,sans-serif;-webkit-font-smoothing:antialiased;}
+
+  #ticker{
+    position:fixed;left:var(--side);right:var(--side);bottom:var(--bottom);
+    height:calc(var(--h1) + var(--h2));
+    display:flex;
+    filter:drop-shadow(0 4px 14px rgba(0,0,0,.45));
+    transition:transform .8s cubic-bezier(.7,0,.2,1);
+  }
+  body.top #ticker{bottom:auto;top:var(--bottom);}
+  body.hidden #ticker{transform:translateY(calc(100% + var(--bottom) + 30px));}
+  body.top.hidden #ticker{transform:translateY(calc(-100% - var(--bottom) - 30px));}
+
+  /* ---------- ALERTS block ---------- */
+  #label{
+    flex:0 0 var(--label);min-width:var(--label);
+    position:relative;z-index:3;
+    background:linear-gradient(180deg,var(--blue) 0%,var(--navy) 100%);
+    color:#fff;
+    display:flex;align-items:center;justify-content:center;
+    font-weight:800;font-size:50px;letter-spacing:3px;text-transform:uppercase;
+    overflow:hidden;white-space:nowrap;
+    box-shadow:6px 0 0 0 #fff, 9px 0 0 0 var(--sky);
+  }
+  #label img{max-height:70%;max-width:80%;}
+  #label.tor{animation:torPulse 1.1s ease-in-out infinite;}
+  @keyframes torPulse{
+    0%,100%{background:linear-gradient(180deg,var(--blue) 0%,var(--navy) 100%);}
+    50%{background:linear-gradient(180deg,#E3122B 0%,#7A0010 100%);}
+  }
+
+  #bars{flex:1;display:flex;flex-direction:column;min-width:0;margin-left:9px;}
+
+  /* ---------- Top bar: alert name + expiration ---------- */
+  #bar1{
+    height:var(--h1);position:relative;overflow:hidden;
+    background:var(--alert);color:var(--alert-text);
+    transition:background-color .6s ease,color .6s ease;
+    display:flex;align-items:center;
+  }
+  #bar1 .inner{
+    display:flex;align-items:center;width:100%;height:100%;
+    padding:0 26px;box-sizing:border-box;gap:24px;
+    transition:transform .45s cubic-bezier(.7,0,.2,1),opacity .45s;
+  }
+  #bar1.swap-out .inner{transform:translateY(-100%);opacity:0;}
+  #bar1.swap-in .inner{transform:translateY(100%);opacity:0;transition:none;}
+  #event{
+    flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+    font-weight:800;font-size:46px;text-transform:uppercase;letter-spacing:1.5px;
+    text-shadow:0 2px 3px rgba(0,0,0,.25);
+  }
+  body.lighttext-dark #event{text-shadow:none;}
+  #expires{
+    flex:0 0 auto;white-space:nowrap;
+    font-weight:700;font-size:34px;text-transform:uppercase;letter-spacing:1px;
+    padding:4px 18px;border-radius:4px;
+    background:rgba(0,0,0,.28);color:#fff;
+  }
+  body.lighttext-dark #expires{background:rgba(11,42,91,.88);}
+  #expires:empty{display:none;}
+  #progress{
+    position:absolute;left:0;bottom:0;height:5px;width:0;
+    background:rgba(255,255,255,.75);
+  }
+  body.lighttext-dark #progress{background:rgba(11,42,91,.6);}
+
+  /* ---------- Bottom bar: rotating counties ---------- */
+  #bar2{
+    height:var(--h2);position:relative;overflow:hidden;
+    background:#fff;color:var(--navy);
+    border-top:3px solid var(--navy);
+    box-sizing:border-box;
+  }
+  #counties{position:absolute;inset:0 26px;overflow:hidden;}
+  .page{
+    position:absolute;inset:0;display:flex;align-items:center;white-space:nowrap;
+    font-weight:600;font-size:34px;letter-spacing:.5px;
+    transition:transform .5s cubic-bezier(.7,0,.2,1),opacity .5s;
+  }
+  .page.enter{transform:translateY(100%);opacity:0;}
+  .page.leave{transform:translateY(-100%);opacity:0;}
+  .page .st{font-weight:700;color:var(--blue);}
+  .sep{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--sky);margin:0 18px;flex:0 0 auto;}
+  #measure{position:absolute;visibility:hidden;white-space:nowrap;font-weight:600;font-size:34px;letter-spacing:.5px;left:-9999px;top:0;}
+</style>
+</head>
+<body>
+<div id="ticker">
+  <div id="label">Alerts</div>
+  <div id="bars">
+    <div id="bar1">
+      <div class="inner">
+        <div id="event"></div>
+        <div id="expires"></div>
+      </div>
+      <div id="progress"></div>
+    </div>
+    <div id="bar2"><div id="counties"></div></div>
+  </div>
+</div>
+<span id="measure"></span>
+
+<script>
+(() => {
+  const P = new URLSearchParams(location.search);
+  const num = (k, d) => { const v = parseFloat(P.get(k)); return isFinite(v) ? v : d; };
+  const list = k => (P.get(k) || '').split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
+
+  const STATES   = (P.get('states') || 'NC,SC').toUpperCase().split(',').map(s => s.trim()).filter(Boolean);
+  const PAGE_MS  = num('page', 4) * 1000;
+  const MIN_MS   = num('min', 7) * 1000;
+  const REFRESH  = num('refresh', 60) * 1000;
+  const DEMO     = P.get('demo') === '1';
+  const HIDE     = P.get('hide') === '1';
+  const ONLY     = list('only');
+  const EXCLUDE  = list('exclude');
+  const TZ       = 'America/New_York';
+  const STATE_NAMES = {NC:'North Carolina', SC:'South Carolina', VA:'Virginia', GA:'Georgia', TN:'Tennessee'};
+
+  const root = document.documentElement.style;
+  if (P.get('pos') === 'top') document.body.classList.add('top');
+  root.setProperty('--bottom', num('bottom', 0) + 'px');
+  root.setProperty('--side', num('side', 0) + 'px');
+  if (P.get('scale')) document.body.style.zoom = num('scale', 1);
+  if (P.get('logo')) document.getElementById('label').innerHTML = `<img src="${P.get('logo')}" alt="">`;
+
+  // ---------- Priority & colors ----------
+  const PRIORITY = [
+    'Tornado Warning','Extreme Wind Warning','Severe Thunderstorm Warning','Flash Flood Warning',
+    'Hurricane Warning','Storm Surge Warning','Tsunami Warning','Tropical Storm Warning',
+    'Blizzard Warning','Ice Storm Warning','Winter Storm Warning',
+    'Tornado Watch','Severe Thunderstorm Watch','Flood Warning','Flash Flood Watch','Flood Watch',
+    'Hurricane Watch','Storm Surge Watch','Tropical Storm Watch','High Wind Warning',
+    'Extreme Heat Warning','Excessive Heat Warning','Coastal Flood Warning','Red Flag Warning',
+    'Winter Storm Watch','Extreme Cold Warning','Freeze Warning','Dense Fog Advisory',
+    'Winter Weather Advisory','Wind Advisory','Heat Advisory','Coastal Flood Advisory',
+    'Flood Advisory','Special Weather Statement'
+  ];
+  const COLORS = {
+    'Tornado Warning':'#D0021B','Extreme Wind Warning':'#FF8C00','Severe Thunderstorm Warning':'#F28500',
+    'Flash Flood Warning':'#8B0000','Hurricane Warning':'#DC143C','Storm Surge Warning':'#8E1DD1',
+    'Tsunami Warning':'#C2185B','Tropical Storm Warning':'#B22222','Blizzard Warning':'#E8473F',
+    'Ice Storm Warning':'#8B008B','Winter Storm Warning':'#E0559E','Tornado Watch':'#FFD400',
+    'Severe Thunderstorm Watch':'#DB7093','Flood Warning':'#00A847','Flash Flood Watch':'#2E8B57',
+    'Flood Watch':'#2E8B57','Hurricane Watch':'#E040FB','Storm Surge Watch':'#C77DF3',
+    'Tropical Storm Watch':'#F08080','High Wind Warning':'#B8860B','Extreme Heat Warning':'#C71585',
+    'Excessive Heat Warning':'#C71585','Coastal Flood Warning':'#228B22','Red Flag Warning':'#FF1493',
+    'Winter Storm Watch':'#4682B4','Extreme Cold Warning':'#1F3FBF','Freeze Warning':'#483D8B',
+    'Dense Fog Advisory':'#5F6B7A','Winter Weather Advisory':'#7B68EE','Wind Advisory':'#C9A66B',
+    'Heat Advisory':'#FF7F50','Coastal Flood Advisory':'#5DBB1E','Flood Advisory':'#00C896',
+    'Special Weather Statement':'#F2D9A6','Frost Advisory':'#6495ED','Rip Current Statement':'#30C8C8',
+    'High Surf Advisory':'#BA55D3','Air Quality Alert':'#808080','Hydrologic Outlook':'#90EE90',
+    'Hazardous Weather Outlook':'#EEE8AA'
+  };
+  const SEV = {Extreme:0, Severe:1, Moderate:2, Minor:3, Unknown:4};
+  const prio = a => { const i = PRIORITY.indexOf(a.event); return i < 0 ? 100 + (SEV[a.severity] ?? 4) : i; };
+
+  function textColorFor(hex){
+    const h = hex.replace('#','');
+    const [r,g,b] = [0,2,4].map(i => parseInt(h.substr(i,2),16)/255)
+      .map(c => c <= .03928 ? c/12.92 : Math.pow((c+.055)/1.055, 2.4));
+    const L = .2126*r + .7152*g + .0722*b;
+    return L > .4 ? '#0B2A5B' : '#ffffff';
+  }
+
+  // ---------- Parsing ----------
+  function countiesFor(p){
+    const names = (p.areaDesc || '').split(/;\s*/).map(s => s.trim()).filter(Boolean);
+    const ugc = (p.geocode && p.geocode.UGC) || [];
+    if (ugc.length === names.length){
+      const out = [];
+      names.forEach((n, i) => {
+        const st = ugc[i].slice(0,2);
+        if (STATES.includes(st)) out.push({name:n, st});
+      });
+      return out;
+    }
+    // Names and codes don't line up — strip any ", ST" the NWS included and show names only
+    return names.map(n => {
+      const m = n.match(/^(.*?),\s*([A-Z]{2})$/);
+      return m ? {name:m[1], st:m[2]} : {name:n, st:''};
+    }).filter(c => !c.st || STATES.includes(c.st));
+  }
+
+  function normalize(f){
+    const p = f.properties;
+    return {
+      id: p.id || f.id,
+      event: p.event,
+      severity: p.severity,
+      sent: p.sent,
+      until: p.ends || p.expires,
+      tornadoEmergency: /TORNADO EMERGENCY/i.test((p.description || '') + (p.headline || '')),
+      pds: /PARTICULARLY DANGEROUS SITUATION/i.test((p.description || '') + (p.headline || '')),
+      counties: countiesFor(p)
+    };
+  }
+
+  const keep = a => {
+    const e = a.event.toLowerCase();
+    if (ONLY.length && !ONLY.includes(e)) return false;
+    if (EXCLUDE.includes(e)) return false;
+    if (!a.counties.length) return false;
+    if (a.until && new Date(a.until) < new Date()) return false;
+    return true;
+  };
+
+  const sortAlerts = arr => arr.sort((a,b) =>
+    (b.tornadoEmergency - a.tornadoEmergency) || (prio(a) - prio(b)) ||
+    (b.pds - a.pds) || (new Date(b.sent) - new Date(a.sent)));
+
+  // ---------- Data ----------
+  let alerts = [];
+  async function fetchAlerts(){
+    if (DEMO){ alerts = sortAlerts(demoAlerts().filter(keep)); return; }
+    try{
+      const results = await Promise.all(STATES.map(st =>
+        fetch(`https://api.weather.gov/alerts/active?area=${st}&status=actual`, {headers:{Accept:'application/geo+json'}})
+          .then(r => { if(!r.ok) throw new Error(r.status); return r.json(); })));
+      const byId = new Map();
+      results.forEach(j => (j.features || []).forEach(f => {
+        const a = normalize(f);
+        if (!byId.has(a.id)) byId.set(a.id, a);
+      }));
+      alerts = sortAlerts([...byId.values()].filter(keep));
+    }catch(err){
+      console.warn('NWS fetch failed, keeping last list', err);
+    }
+  }
+
+  // ---------- Formatting ----------
+  function fmtUntil(iso){
+    if (!iso) return '';
+    const d = new Date(iso), now = new Date();
+    let t = d.toLocaleTimeString('en-US', {timeZone:TZ, hour:'numeric', minute:'2-digit'});
+    const day = x => x.toLocaleDateString('en-US', {timeZone:TZ});
+    if (day(d) !== day(now)) t = d.toLocaleDateString('en-US', {timeZone:TZ, weekday:'short'}) + ' ' + t;
+    return 'Until ' + t;
+  }
+  const titleFor = a => a.tornadoEmergency ? 'Tornado Emergency' : (a.pds ? 'PDS ' + a.event : a.event);
+
+  // ---------- Paging the counties ----------
+  const $ = id => document.getElementById(id);
+  const measure = $('measure');
+  function widthOf(html){ measure.innerHTML = html; return measure.offsetWidth; }
+  const countyHTML = c => c.st ? `${c.name}<span class="st">, ${c.st}</span>` : c.name;
+
+  function paginate(counties){
+    const W = $('counties').clientWidth;
+    const SEP = 10 + 36;
+    const pages = []; let cur = [], w = 0;
+    counties.forEach(c => {
+      const cw = widthOf(countyHTML(c));
+      const add = (cur.length ? SEP : 0) + cw;
+      if (cur.length && w + add > W){ pages.push(cur); cur = [c]; w = cw; }
+      else { cur.push(c); w += add; }
+    });
+    if (cur.length) pages.push(cur);
+    return pages;
+  }
+
+  function showPage(htmlInner){
+    const box = $('counties');
+    box.querySelectorAll('.page').forEach(old => {
+      old.classList.add('leave');
+      setTimeout(() => old.remove(), 550);
+    });
+    const pg = document.createElement('div');
+    pg.className = 'page enter';
+    pg.innerHTML = htmlInner;
+    box.appendChild(pg);
+    pg.offsetWidth;
+    pg.classList.remove('enter');
+  }
+  const pageHTML = pg => pg.map(countyHTML).join('<span class="sep"></span>');
+
+  // ---------- Top bar ----------
+  let firstShow = true;
+  function setTop(event, until, color, onDone){
+    const bar = $('bar1');
+    const apply = () => {
+      const txt = textColorFor(color);
+      root.setProperty('--alert', color);
+      root.setProperty('--alert-text', txt);
+      document.body.classList.toggle('lighttext-dark', txt !== '#ffffff');
+      $('event').textContent = event;
+      $('expires').textContent = until;
+    };
+    const same = $('event').textContent === event && $('expires').textContent === until;
+    if (firstShow || same){ firstShow = false; apply(); onDone && onDone(); return; }
+    bar.classList.add('swap-out');
+    setTimeout(() => {
+      apply();
+      bar.classList.remove('swap-out');
+      bar.classList.add('swap-in');
+      bar.offsetWidth;
+      bar.classList.remove('swap-in');
+      onDone && onDone();
+    }, 450);
+  }
+
+  function runProgress(ms){
+    const p = $('progress');
+    p.style.transition = 'none'; p.style.width = '0';
+    p.offsetWidth;
+    p.style.transition = `width ${ms}ms linear`; p.style.width = '100%';
+  }
+
+  // ---------- Playlist ----------
+  // Each cycle shows every alert once, highest priority first. New alerts
+  // join the queue and never cut off the alert that is on screen.
+  const shown = new Set();
+  let timers = [];
+  const clearTimers = () => { timers.forEach(clearTimeout); timers = []; };
+
+  function next(){
+    clearTimers();
+    const live = alerts.filter(keep);
+    if (!live.length){ showNone(); return; }
+    document.body.classList.remove('hidden');
+
+    let a = live.find(x => !shown.has(x.id));
+    if (!a){ shown.clear(); a = live[0]; }
+    shown.add(a.id);
+    play(a);
+  }
+
+  function play(a){
+    const color = a.tornadoEmergency ? '#9B0A8F' : (COLORS[a.event] || '#3D6FB6');
+    $('label').classList.toggle('tor', a.event === 'Tornado Warning');
+    setTop(titleFor(a), fmtUntil(a.until), color, () => {
+      const pages = paginate(a.counties);
+      const per = Math.max(PAGE_MS, MIN_MS / pages.length);
+      const total = per * pages.length;
+      runProgress(total);
+      pages.forEach((pg, i) => timers.push(setTimeout(() => showPage(pageHTML(pg)), i * per)));
+      timers.push(setTimeout(next, total));
+    });
+  }
+
+  function showNone(){
+    $('label').classList.remove('tor');
+    if (HIDE){
+      document.body.classList.add('hidden');
+      timers.push(setTimeout(next, 5000));
+      return;
+    }
+    setTop('No Active Alerts', '', '#1E5AA8', () => {
+      runProgress(PAGE_MS * 2);
+      showPage(STATES.map(s => STATE_NAMES[s] || s).join('<span class="sep"></span>'));
+      timers.push(setTimeout(next, PAGE_MS * 2));
+    });
+  }
+
+  // ---------- Demo data ----------
+  function demoAlerts(){
+    const inMin = m => new Date(Date.now() + m*60000).toISOString();
+    const mk = (event, mins, list, severity='Severe', extra='') => ({
+      properties:{
+        id:'demo-'+event+mins, event, severity, sent:new Date().toISOString(), ends:inMin(mins),
+        description:extra, headline:'',
+        areaDesc: list.map(x => x[0]).join('; '),
+        geocode:{UGC: list.map(x => x[1])}
+      }
+    });
+    const nc = s => s.split(',').map(n => [n.trim(), 'NCC000']);
+    const sc = s => s.split(',').map(n => [n.trim(), 'SCC000']);
+    return [
+      mk('Severe Thunderstorm Warning', 40, nc('Mecklenburg,Cabarrus,Union')),
+      mk('Tornado Watch', 300, [...nc('Wake,Durham,Orange,Johnston,Harnett,Chatham,Lee,Moore,Wayne,Wilson,Nash,Franklin,Granville,Vance,Warren,Halifax,Edgecombe,Pitt,Greene,Lenoir'), ...sc('York,Lancaster,Chester,Chesterfield,Marlboro,Dillon')], 'Severe'),
+      mk('Tornado Warning', 25, nc('Johnston,Wayne'), 'Extreme'),
+      mk('Flash Flood Warning', 120, sc('Charleston,Berkeley,Dorchester')),
+      mk('Winter Weather Advisory', 900, [['Watauga','NCZ018'],['Avery','NCZ017'],['Ashe','NCZ002'],['Alleghany','NCZ003'],['Mitchell','NCZ019'],['Yancey','NCZ020']], 'Minor'),
+      mk('Coastal Flood Advisory', 480, [['Coastal Horry','SCZ054'],['Coastal Georgetown','SCZ056'],['Inland Dare','NCZ203'],['Eastern Dare','NCZ205']], 'Minor')
+    ].map(normalize);
+  }
+
+  // ---------- Start ----------
+  (document.fonts ? document.fonts.ready : Promise.resolve()).then(async () => {
+    await fetchAlerts();
+    next();
+    setInterval(fetchAlerts, REFRESH);
+  });
+})();
+</script>
+</body>
+</html>
