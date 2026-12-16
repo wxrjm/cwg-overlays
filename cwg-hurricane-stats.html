@@ -9,7 +9,7 @@
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{width:100%;height:100%;overflow:hidden;background:transparent;font-family:'Barlow Condensed','Arial Narrow',sans-serif}
 #stage{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0}
-#panel{position:absolute;left:60px;right:60px;bottom:40px;height:96px;display:none;flex-direction:row;box-shadow:0 8px 22px rgba(0,0,0,.45);border-radius:12px;overflow:hidden}
+#panel{position:absolute;left:60px;right:60px;bottom:125px;height:96px;display:none;flex-direction:row;box-shadow:0 8px 22px rgba(0,0,0,.45);border-radius:12px;overflow:hidden}
 #top{flex:1;min-width:0;display:flex;align-items:stretch;background:#1974ff;color:#fff}
 #name{flex:1;min-width:0;display:flex;align-items:center;padding:0 26px;font-weight:800;text-transform:uppercase;white-space:nowrap;overflow:hidden}
 #cat{display:flex;align-items:center;justify-content:center;padding:0 28px;font-size:42px;font-weight:800;text-transform:uppercase;white-space:nowrap}
@@ -20,7 +20,7 @@ html,body{width:100%;height:100%;overflow:hidden;background:transparent;font-fam
 .v{font-size:50px;font-weight:800;color:#0a1a33;line-height:1.05;white-space:nowrap}
 .v small{font-size:28px;font-weight:700;margin-left:7px}
 /* box layout: bottom left, above the logo */
-.box #panel{left:40px;right:auto;bottom:var(--lift,200px);width:470px;height:auto;flex-direction:column}
+.box #panel{left:40px;right:auto;bottom:125px;width:700px;height:auto;flex-direction:column}
 .box #top{flex:none;flex-direction:column}
 .box #name{flex:none;height:80px;justify-content:center}
 .box #cat{height:58px}
@@ -45,6 +45,13 @@ html,body{width:100%;height:100%;overflow:hidden;background:transparent;font-fam
 .l{color:#ffd23b}
 .v{color:#fff}
 .box #cat{border-left:0}
+/* box mode: large type, because it runs at 50% by default */
+.box #name{height:124px;padding:0 20px}
+.box #cat{height:96px;font-size:76px}
+.box .s{height:112px;padding:0 24px}
+.box .l{font-size:40px;letter-spacing:1px}
+.box .v{font-size:84px}
+.box .v small{font-size:44px}
 </style>
 </head>
 <body>
@@ -62,7 +69,7 @@ html,body{width:100%;height:100%;overflow:hidden;background:transparent;font-fam
 <form id="setup">
   <h3>Look</h3>
   <label>Layout<select name="layout"><option value="bar">Bar</option><option value="box">Box (bottom left)</option></select></label>
-  <label>Size (%)<input name="size" type="number" min="40" max="160" step="5"></label>
+  <label>Size (%)<input name="size" type="number" min="40" max="160" step="5" placeholder="auto"></label>
   <label>Height above bottom<input name="lift" type="number" min="0" step="10" placeholder="auto"></label>
   <label>Header color<input name="color" type="color"></label>
   <label>Show pressure<input name="showpres" type="checkbox"></label>
@@ -114,7 +121,7 @@ function show(d) {
   else if (d.dir && has(d.speed)) { m.textContent = d.dir + ' '; m.insertAdjacentHTML('beforeend', `${+d.speed}<small>MPH</small>`); }
   else m.textContent = d.dir || '--';
   $('panel').style.display = 'flex';
-  let size = 56;
+  let size = $('stage').classList.contains('box') ? 92 : 56;
   n.style.justifyContent = $('stage').classList.contains('box') ? 'center' : 'flex-start';
   n.style.fontSize = size + 'px';
   while (n.scrollWidth > n.clientWidth && size > 22) n.style.fontSize = (size -= 2) + 'px';
@@ -174,7 +181,7 @@ function fit() {
 addEventListener("resize", fit); fit();
 
 // ---------- settings ----------
-const DEFAULTS = {layout: 'bar', size: '100', lift: '', color: '#1974ff', showpres: '1', showmove: '1', source: 'live',
+const DEFAULTS = {layout: 'bar', size: '', lift: '', color: '#1974ff', showpres: '1', showmove: '1', source: 'live',
   basin: 'AT', storm: '', sec: '12', name: '', wind: '', pressure: '', dir: '', speed: '', type: ''};
 const KEY = 'cwg-hurr:' + location.pathname + location.search;
 
@@ -197,7 +204,7 @@ function apply() {
   $('stage').classList.toggle('box', box);
   const panel = $('panel');
   panel.style.transformOrigin = 'left bottom';
-  panel.style.transform = `scale(${(Math.min(160, Math.max(40, +S.size || 100))) / 100})`;
+  panel.style.transform = `scale(${(Math.min(160, Math.max(40, +S.size || (box ? 50 : 100)))) / 100})`;
   panel.style.bottom = S.lift !== '' && has(S.lift) ? +S.lift + 'px' : '';
   $('top').style.background = S.color === DEFAULTS.color
     ? 'linear-gradient(180deg,#2a80ff,#1974ff 55%,#1970f3)' : S.color;
