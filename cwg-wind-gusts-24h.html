@@ -80,7 +80,7 @@ function drawMap(data){
   let s=`<path d="${GEO.near}" fill="#c6cfdd" stroke="#fff" stroke-width="2"/>
   <path d="${GEO.main}" fill="#f7f9fc"/><path d="${GEO.county}" fill="none" stroke="#c9d3e2" stroke-width="1"/>
   <path d="${GEO.main}" fill="none" stroke="#0a3d91" stroke-width="2.5" stroke-linejoin="round"/>`;
-  const W=104,H=64, used=[[0,830,1320,70]]; let dots='',cards='';
+  const W=84,H=52, used=[[0,830,1320,70]]; let dots='',cards='';
   const hit=(x,y)=>x<4||y<4||x+W>1316||used.some(([a,b,w,h])=>x<a+w&&x+W>a&&y<b+h&&y+H>b);
   for(const d of data){                       // strongest first, so they get labels first
     const x=ox+(d.lon-LON0)*kx, y=oy+(LAT1-d.lat)*ky, [,bg,fg]=level(d.mph);
@@ -88,10 +88,10 @@ function drawMap(data){
     dots+=`<circle cx="${x}" cy="${y}" r="6" fill="${bg}" stroke="#0b2550" stroke-width="1.5"/>`;
     if(!spot) continue;
     const [bx,by]=spot; used.push([bx-2,by-2,W+4,H+4]);
-    cards+=`<g transform="translate(${bx},${by})"><rect width="${W}" height="${H}" rx="7" fill="#fff" stroke="#0b2550" stroke-width="1.5"/>
-    <path d="M1 39V8Q1 1 8 1H${W-8}Q${W-1} 1 ${W-1} 8V39Z" fill="${bg}"/>
-    <text x="${W/2}" y="33" text-anchor="middle" font-size="38" font-weight="800" fill="${fg}">${d.mph}</text>
-    <text x="${W/2}" y="58" text-anchor="middle" font-size="19" font-weight="600" fill="#0b2550">${day(d.t)} ${clock(d.t).replace(' AM','a').replace(' PM','p')}</text></g>`;
+    cards+=`<g transform="translate(${bx},${by})"><rect width="${W}" height="${H}" rx="6" fill="#fff" stroke="#0b2550" stroke-width="1.5"/>
+    <path d="M1 31V7Q1 1 7 1H${W-7}Q${W-1} 1 ${W-1} 7V31Z" fill="${bg}"/>
+    <text x="${W/2}" y="27" text-anchor="middle" font-size="31" font-weight="800" fill="${fg}">${d.mph}</text>
+    <text x="${W/2}" y="47" text-anchor="middle" font-size="16" font-weight="600" fill="#0b2550">${day(d.t)} ${clock(d.t).replace(' AM','a').replace(' PM','p')}</text></g>`;
   }
   if(!data.length) cards=`<g transform="translate(660,400)"><rect x="-330" y="-48" width="660" height="96" rx="12" fill="#fff" stroke="#0a3d91" stroke-width="3"/><text y="17" text-anchor="middle" font-size="48" font-weight="800" fill="#0a3d91">NO GUSTS OF ${MIN_MPH}+ MPH</text></g>`;
   $('svg').innerHTML=s+dots+cards;
