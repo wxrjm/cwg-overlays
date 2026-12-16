@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CWG Hurricane Stats</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden;background:transparent;font-family:'Barlow Condensed','Arial Narrow',sans-serif}
+#stage{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0}
+#panel{position:absolute;left:60px;right:60px;bottom:40px;height:96px;display:none;flex-direction:row;box-shadow:0 8px 22px rgba(0,0,0,.45);border-radius:12px;overflow:hidden}
+#top{flex:1;min-width:0;display:flex;align-items:stretch;background:#1974ff;color:#fff}
+#name{flex:1;min-width:0;display:flex;align-items:center;padding:0 26px;font-weight:800;text-transform:uppercase;white-space:nowrap;overflow:hidden}
+#cat{display:flex;align-items:center;justify-content:center;padding:0 28px;font-size:42px;font-weight:800;text-transform:uppercase;white-space:nowrap}
+#stats{display:flex;background:#ffffff}
+.s{display:flex;flex-direction:column;justify-content:center;align-items:center;min-width:230px;padding:0 20px;border-left:3px solid #cfe0ff}
+.s:first-child{border-left:0}
+.l{font-size:22px;font-weight:700;color:#1974ff;letter-spacing:2px;text-transform:uppercase;line-height:1}
+.v{font-size:50px;font-weight:800;color:#0a1a33;line-height:1.05;white-space:nowrap}
+.v small{font-size:28px;font-weight:700;margin-left:7px}
+/* box layout: bottom left, above the logo */
+.box #panel{left:40px;right:auto;bottom:var(--lift,200px);width:470px;height:auto;flex-direction:column}
+.box #top{flex:none;flex-direction:column}
+.box #name{flex:none;height:80px;justify-content:center}
+.box #cat{height:58px}
+.box #stats{flex-direction:column}
+.box .s{flex-direction:row;justify-content:space-between;height:68px;min-width:0;padding:0 26px;border-left:0;border-top:2px solid #cfe0ff}
+.box .s:first-child{border-top:0}
+#gear{position:absolute;top:10px;right:10px;width:44px;height:44px;border:0;border-radius:8px;background:#1974ff;color:#fff;font-size:26px;cursor:pointer;opacity:0;z-index:10}
+#gear:hover,#gear.on{opacity:1}
+#setup{display:none;position:absolute;top:10px;right:10px;width:340px;max-height:calc(100% - 20px);overflow:auto;background:#fff;color:#0a1a33;padding:14px;border-radius:10px;box-shadow:0 8px 30px rgba(0,0,0,.5);z-index:11;font:14px Arial,sans-serif}
+#setup h3{font-size:16px;margin:10px 0 6px;color:#1974ff}
+#setup h3:first-child{margin-top:0}
+#setup label{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:8px}
+#setup input,#setup select{width:170px;font-size:14px;padding:3px}
+#setup input[type=checkbox]{width:18px;height:18px}
+#setup button{font-size:14px;padding:6px 10px;margin:6px 6px 0 0;cursor:pointer}
+#setup #link{width:100%;margin-top:6px}
+/* CWG ticker colors: blue header, navy rows, gold labels, white text */
+#panel{border-bottom:4px solid #fff}
+#cat{border-left:4px solid #fff}
+#stats{background:#0c1b3d}
+.s{border-color:#2a4374!important}
+.l{color:#ffd23b}
+.v{color:#fff}
+.box #cat{border-left:0}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="panel">
+    <div id="top"><div id="name"></div><div id="cat"></div></div>
+    <div id="stats">
+      <div class="s"><div class="l">Max Winds</div><div class="v" id="wind"></div></div>
+      <div class="s"><div class="l">Pressure</div><div class="v" id="pres"></div></div>
+      <div class="s"><div class="l">Moving</div><div class="v" id="move"></div></div>
+    </div>
+  </div>
+</div>
+<button id="gear" title="Settings">&#9881;</button>
+<form id="setup">
+  <h3>Look</h3>
+  <label>Layout<select name="layout"><option value="bar">Bar</option><option value="box">Box (bottom left)</option></select></label>
+  <label>Size (%)<input name="size" type="number" min="40" max="160" step="5"></label>
+  <label>Height above bottom<input name="lift" type="number" min="0" step="10" placeholder="auto"></label>
+  <label>Header color<input name="color" type="color"></label>
+  <label>Show pressure<input name="showpres" type="checkbox"></label>
+  <label>Show movement<input name="showmove" type="checkbox"></label>
+  <h3>Data</h3>
+  <label>Source<select name="source"><option value="live">Live NHC</option><option value="manual">Manual</option><option value="demo">Sample storm</option></select></label>
+  <label class="live">Basin<select name="basin"><option value="AT">Atlantic</option><option value="EP">Pacific</option><option value="ALL">Both</option></select></label>
+  <label class="live">Only this storm<input name="storm" placeholder="all storms"></label>
+  <label class="live">Seconds per storm<input name="sec" type="number" min="3"></label>
+  <label class="manual">Storm name<input name="name"></label>
+  <label class="manual">Max wind (mph)<input name="wind" type="number" min="0"></label>
+  <label class="manual">Pressure (mb)<input name="pressure" type="number" min="0"></label>
+  <label class="manual">Direction<select name="dir"><option value=""></option></select></label>
+  <label class="manual">Speed (mph)<input name="speed" type="number" min="0"></label>
+  <button type="button" id="copy">Copy link</button><button type="button" id="reset">Reset</button><button type="button" id="close">Close</button>
+  <input id="link" readonly>
+</form>
+<script>
+const Q = new URLSearchParams(location.search);
+const BASE = 'https://mapservices.weather.noaa.gov/tropical/rest/services/tropical/NHC_tropical_weather/MapServer';
+const DIRS = ['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'];
+const $ = id => document.getElementById(id);
+const KT = 1.15078;
+const mph = kt => Math.round(kt * KT / 5) * 5;   // advisory-style rounding
+const has = v => v !== null && v !== undefined && v !== '' && !isNaN(v) && +v < 9000;
+
+function category(w, type) {
+  if (/^(PTC|PC|EX|LO|DB)/i.test(type || '')) return [/^(PTC|DB)/i.test(type) ? 'Potential TC' : 'Post-Tropical', '#5b6b80', '#fff'];
+  if (w >= 157) return ['Category 5', '#8e24aa', '#fff'];
+  if (w >= 130) return ['Category 4', '#d32f2f', '#fff'];
+  if (w >= 111) return ['Category 3', '#f4511e', '#fff'];
+  if (w >= 96)  return ['Category 2', '#ffa000', '#111'];
+  if (w >= 74)  return ['Category 1', '#ffd600', '#111'];
+  if (w >= 39)  return ['Tropical Storm', '#00a651', '#fff'];
+  return ['Tropical Depression', '#1e88e5', '#fff'];
+}
+
+function show(d) {
+  const [label, bg, fg] = category(+d.wind, d.type);
+  const n = $('name');
+  n.textContent = d.name;
+  $('cat').textContent = label;
+  $('cat').style.background = bg;
+  $('cat').style.color = fg;
+  $('wind').innerHTML = has(d.wind) ? `${+d.wind}<small>MPH</small>` : '--';
+  $('pres').innerHTML = has(d.pressure) ? `${+d.pressure}<small>MB</small>` : '--';
+  const m = $('move');
+  if (has(d.speed) && +d.speed === 0) m.textContent = 'Stationary';
+  else if (d.dir && has(d.speed)) { m.textContent = d.dir + ' '; m.insertAdjacentHTML('beforeend', `${+d.speed}<small>MPH</small>`); }
+  else m.textContent = d.dir || '--';
+  $('panel').style.display = 'flex';
+  let size = 56;
+  n.style.justifyContent = $('stage').classList.contains('box') ? 'center' : 'flex-start';
+  n.style.fontSize = size + 'px';
+  while (n.scrollWidth > n.clientWidth && size > 22) n.style.fontSize = (size -= 2) + 'px';
+}
+
+// ---------- live NHC data ----------
+let pointLayers = null, storms = [], idx = 0;
+
+async function getJSON(url) {
+  const j = await (await fetch(url, {cache: 'no-store'})).json();
+  if (j.error) throw new Error(j.error.message);
+  return j;
+}
+
+async function refresh() {
+  try {
+    if (!pointLayers) {
+      const meta = await getJSON(`${BASE}?f=json`);
+      pointLayers = meta.layers.filter(l => /^(AT|EP|CP)\d+ Forecast Points$/.test(l.name)).map(l => l.id);
+    }
+    const found = await Promise.all(pointLayers.map(async id => {
+      const j = await getJSON(`${BASE}/${id}/query?where=1%3D1&outFields=*&returnGeometry=false&f=json`);
+      const rows = (j.features || []).map(f => f.attributes).sort((a, b) => a.tau - b.tau);
+      return rows[0];
+    }));
+    storms = found.filter(Boolean).map(a => ({
+      name: String(a.stormname),
+      atl: /^(al|at)/i.test(a.basin || ''),
+      type: a.stormtype,
+      wind: has(a.maxwind) ? mph(a.maxwind) : null,
+      pressure: has(a.mslp) && a.mslp > 0 ? a.mslp : null,
+      dir: has(a.tcdir) ? DIRS[Math.round(a.tcdir / 22.5) % 16] : '',
+      speed: has(a.tcspd) ? Math.round(a.tcspd * KT) : null
+    }));
+    render();
+  } catch (e) {
+    console.warn('NHC update failed, keeping last data', e);
+  }
+}
+
+function render() {
+  if (S.source === 'demo') return show({name: 'Hurricane Sample', wind: 120, pressure: 952, dir: 'NNW', speed: 12});
+  if (S.source === 'manual') {
+    if (!S.name) return $('panel').style.display = 'none';
+    return show({name: S.name, type: S.type, wind: S.wind, pressure: S.pressure, dir: S.dir, speed: S.speed});
+  }
+  const want = S.storm.toLowerCase();
+  const list = storms.filter(d => (S.basin === 'ALL' || d.atl === (S.basin === 'AT')) && d.name.toLowerCase().includes(want));
+  if (!list.length) return $('panel').style.display = 'none';
+  show(list[idx % list.length]);
+}
+
+function fit() {
+  const s = Math.min(innerWidth / 1920, innerHeight / 1080);
+  $("stage").style.transform = `translate(${(innerWidth - 1920 * s) / 2}px,${innerHeight - 1080 * s}px) scale(${s})`;
+}
+addEventListener("resize", fit); fit();
+
+// ---------- settings ----------
+const DEFAULTS = {layout: 'bar', size: '100', lift: '', color: '#1974ff', showpres: '1', showmove: '1', source: 'live',
+  basin: 'AT', storm: '', sec: '12', name: '', wind: '', pressure: '', dir: '', speed: '', type: ''};
+const KEY = 'cwg-hurr:' + location.pathname + location.search;
+
+function fromLink() {
+  const o = {...DEFAULTS};
+  for (const k in o) if (Q.has(k)) o[k] = Q.get(k);
+  if (Q.has('box')) o.layout = 'box';
+  if (Q.has('demo')) o.source = 'demo';
+  else if (Q.get('name') && !Q.has('source')) o.source = 'manual';
+  o.basin = o.basin.toUpperCase();
+  o.dir = o.dir.toUpperCase();
+  return o;
+}
+
+let S = fromLink(), timer;
+try { Object.assign(S, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
+
+function apply() {
+  const box = S.layout === 'box';
+  $('stage').classList.toggle('box', box);
+  const panel = $('panel');
+  panel.style.transformOrigin = 'left bottom';
+  panel.style.transform = `scale(${(Math.min(160, Math.max(40, +S.size || 100))) / 100})`;
+  panel.style.bottom = S.lift !== '' && has(S.lift) ? +S.lift + 'px' : '';
+  $('top').style.background = S.color === DEFAULTS.color
+    ? 'linear-gradient(180deg,#2a80ff,#1974ff 55%,#1970f3)' : S.color;
+  $('pres').parentNode.style.display = S.showpres === '1' ? '' : 'none';
+  $('move').parentNode.style.display = S.showmove === '1' ? '' : 'none';
+  clearInterval(timer);
+  timer = setInterval(() => { if (S.source === 'live') { idx++; render(); } }, Math.max(3, +S.sec || 12) * 1000);
+  render();
+}
+
+const form = $('setup'), gear = $('gear');
+DIRS.forEach(d => form.elements.dir.add(new Option(d, d)));
+
+function fill() {
+  for (const el of form.elements) {
+    if (!el.name) continue;
+    if (el.type === 'checkbox') el.checked = S[el.name] === '1';
+    else el.value = S[el.name];
+  }
+  sync();
+}
+
+function sync() {
+  for (const c of ['live', 'manual'])
+    form.querySelectorAll('label.' + c).forEach(l => l.style.display = S.source === c ? '' : 'none');
+  const p = new URLSearchParams();
+  for (const k in DEFAULTS) if (S[k] !== DEFAULTS[k]) p.set(k, S[k]);
+  $('link').value = location.origin + location.pathname + (String(p) ? '?' + p : '');
+}
+
+function open(on) {
+  form.style.display = on ? 'block' : 'none';
+  gear.style.display = on ? 'none' : '';
+  if (on) fill();
+}
+
+form.addEventListener('input', e => {
+  const el = e.target;
+  if (!el.name) return;
+  S[el.name] = el.type === 'checkbox' ? (el.checked ? '1' : '0') : el.value;
+  try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (err) {}
+  sync(); apply();
+});
+form.addEventListener('submit', e => e.preventDefault());
+gear.onclick = () => open(true);
+$('close').onclick = () => open(false);
+$('reset').onclick = () => {
+  try { localStorage.removeItem(KEY); } catch (e) {}
+  S = fromLink(); fill(); apply();
+};
+$('copy').onclick = () => {
+  $('link').select();
+  document.execCommand('copy');
+  $('copy').textContent = 'Copied';
+  setTimeout(() => $('copy').textContent = 'Copy link', 1500);
+};
+addEventListener('keydown', e => {
+  if (e.key === 'Escape') open(false);
+  else if (e.key.toLowerCase() === 's' && !/INPUT|SELECT/.test(e.target.tagName)) open(form.style.display !== 'block');
+});
+let hide;
+addEventListener('mousemove', () => {
+  gear.classList.add('on');
+  clearTimeout(hide);
+  hide = setTimeout(() => gear.classList.remove('on'), 3000);
+});
+
+apply();
+if (Q.has('setup')) open(true);
+refresh();
+setInterval(refresh, 5 * 60 * 1000);
+</script>
+</body>
+</html>
