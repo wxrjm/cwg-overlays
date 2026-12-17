@@ -22,6 +22,7 @@ footer{position:fixed;left:0;right:0;bottom:0;background:#0c1b3d;color:#fff;padd
 <section><h2>Extra history items (MM-DD | year | text, one per line)</h2><textarea id="history" rows="4" placeholder="12-19 | 1901 | Columbia records 1.5 inches of snow."></textarea></section>
 <section><h2>Viewer photo</h2><div class="row"><input type="file" id="file" accept="image/*"></div>
 <div class="row"><b>Name</b><input id="pname"></div><div class="row"><b>Town</b><input id="pplace"></div><div class="row"><b>Caption</b><input id="pcap"></div></section>
+<section><a href="rundown-editor.html">Simple rundown editor</a></section>
 <section><h2>Restream links</h2><div id="links"></div></section>
 </main>
 <footer><button id="send">Send to Restream</button><span id="msg">Saved changes show in OBS right away.</span></footer>
@@ -41,6 +42,7 @@ async function post(path, body) {
 }
 function save() {
   clearTimeout(timer); timer = null;
+  c.updated = Date.now();
   chain = chain.then(() => post('/save', c)).then(() => msg('Saved')).catch(e => msg('Not saved: ' + e.message));
   return chain;
 }
@@ -55,6 +57,7 @@ $('now').onclick = e => e.target.dataset.n && pick(+e.target.dataset.n);
 addEventListener('keydown', e => { if (!/INPUT|TEXTAREA/.test(e.target.tagName)) pick(+e.key); });
 function bind(el, value, set) { el.value = value || ''; el.oninput = () => { set(el.value); later(); }; }
 (async () => {
+  try { await post('/sync', {}); } catch (err) { msg('Could not check GitHub for phone edits: ' + err.message); }
   c = await (await fetch('content.json', {cache:'no-store'})).json();
   c.topics ||= []; c.review ||= {}; c.ahead ||= {}; c.history ||= []; c.photo ||= {}; c.current ||= 1;
   bind($('topics'), c.topics.join('\n'), v => { c.topics = v.split('\n').map(s => s.trim()).filter(Boolean); drawNow(); });

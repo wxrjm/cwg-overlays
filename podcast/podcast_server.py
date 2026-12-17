@@ -45,6 +45,27 @@ def publish():
         git("push")
 
 
+def updated(path):
+    try:
+        with open(path, encoding="utf-8") as f:
+            return json.load(f).get("updated", 0)
+    except (OSError, ValueError):
+        return 0
+
+
+def sync():
+    """Bring in edits made from a phone, so sending from this PC does not undo them."""
+    with lock:
+        if not os.path.isdir(os.path.join(CLONE, ".git")):
+            git("clone", "--depth", "1", REPO, CLONE, cwd=HERE)
+        git("pull", "--ff-only")
+        remote = os.path.join(CLONE, "podcast")
+        if updated(os.path.join(remote, "content.json")) > updated(CONTENT):
+            for name in ("content.json", PHOTO):
+                if os.path.exists(os.path.join(remote, name)):
+                    shutil.copyfile(os.path.join(remote, name), os.path.join(HERE, name))
+
+
 def write(path, data):
     with open(path + ".tmp", "wb") as f:
         f.write(data)
@@ -87,6 +108,8 @@ class Handler(SimpleHTTPRequestHandler):
                 write(CONTENT, json.dumps(data, indent=2).encode())
             elif self.path == "/photo":
                 write(os.path.join(HERE, PHOTO), base64.b64decode(data["jpeg"].split(",", 1)[1]))
+            elif self.path == "/sync":
+                sync()
             elif self.path == "/publish":
                 publish()
             else:

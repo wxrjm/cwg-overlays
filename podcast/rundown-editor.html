@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CWG Rundown Editor</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#061b45;color:#0c1b3d;font:16px Arial,sans-serif}
+main{max-width:620px;margin:auto;padding:12px 12px 96px}
+h1{color:#fff;font-size:22px;margin:6px 0 12px}
+.row{display:flex;gap:6px;background:#fff;border-radius:10px;padding:8px;margin-bottom:8px}
+.row.on{background:#ffd23b}
+input{width:100%;min-width:0;font:16px Arial,sans-serif;padding:10px;border:1px solid #b8c6e0;border-radius:6px}
+button{font:700 16px Arial,sans-serif;min-width:40px;padding:10px;border:0;border-radius:8px;background:#1974ff;color:#fff;cursor:pointer}
+button:disabled{opacity:.35}
+.num{background:#0c1b3d}
+.plain{background:#e8f0ff;color:#0c1b3d}
+#add{width:100%}
+#key{display:none;background:#fff;border-radius:10px;padding:14px;margin-bottom:12px}
+#key input{margin:8px 0}
+footer{position:fixed;left:0;right:0;bottom:0;background:#0c1b3d;color:#fff;padding:12px;display:flex;gap:12px;align-items:center;justify-content:center}
+#forget{display:none;margin-top:18px;background:none;color:#cfe3ff;font-weight:400;text-decoration:underline}
+a{color:#1974ff}
+</style></head><body><main>
+<h1>Rundown</h1>
+<div id="key">
+  <b>One-time setup: GitHub key</b>
+  <p><a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Create a token</a>: only the <b>cwg-overlays</b> repo, Contents = Read and write.</p>
+  <input id="token" type="password" placeholder="Paste token" autocomplete="off">
+  <button id="keep">Save key on this device</button>
+</div>
+<div id="list"></div>
+<button id="add">+ Add topic</button>
+<button id="forget">Remove key from this device</button>
+</main>
+<footer><button id="save" disabled>Save</button><span id="msg">Loading…</span></footer>
+<script>
+const LOCAL = ['127.0.0.1','localhost'].includes(location.hostname);
+const API = 'https://api.github.com/repos/wxrjm/cwg-overlays/contents/podcast/content.json';
+const KEY = 'cwgRundownToken';
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
+let token = '', topics = [], current = 1;
+try { token = localStorage.getItem(KEY) || ''; } catch (e) {}
+const msg = t => $('msg').textContent = t;
+const b64 = s => btoa(String.fromCharCode(...new TextEncoder().encode(s)));
+const unb64 = s => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\s/g, '')), c => c.charCodeAt(0)));
+
+async function github(options = {}) {
+  const headers = {Accept: 'application/vnd.github+json'};
+  if (token) headers.Authorization = 'Bearer ' + token;
+  const r = await fetch(API, {cache: 'no-store', ...options, headers});
+  if (!r.ok) {
+    const why = {401: 'Key rejected or expired', 403: 'Key lacks write access', 404: 'Key lacks write access', 409: 'Changed elsewhere, press Save again'}[r.status];
+    throw Object.assign(new Error(why || 'GitHub error ' + r.status), {status: r.status});
+  }
+  return r.json();
+}
+/* Always start from the newest copy, so photo and headlines are left alone */
+async function read() {
+  if (LOCAL) return {content: await (await fetch('content.json', {cache: 'no-store'})).json()};
+  const f = await github();
+  return {content: JSON.parse(unb64(f.content)), sha: f.sha};
+}
+function draw() {
+  $('list').innerHTML = topics.map((t, i) => `<div class="row ${i + 1 === current ? 'on' : ''}" data-i="${i}">
+    <button class="num" data-a="on" title="Highlight">${i + 1}</button><input value="${esc(t)}" maxlength="60">
+    <button class="plain" data-a="up" ${i ? '' : 'disabled'}>▲</button><button class="plain" data-a="down" ${i < topics.length - 1 ? '' : 'disabled'}>▼</button><button class="plain" data-a="del">✕</button></div>`).join('');
+  $('key').style.display = !LOCAL && !token ? 'block' : 'none';
+  $('forget').style.display = !LOCAL && token ? 'inline-block' : 'none';
+}
+const changed = () => msg('Not saved yet');
+$('list').oninput = e => { topics[+e.target.closest('.row').dataset.i] = e.target.value; changed(); };
+$('list').onclick = e => {
+  const a = e.target.dataset.a; if (!a) return;
+  const i = +e.target.closest('.row').dataset.i;
+  const swap = j => {
+    [topics[i], topics[j]] = [topics[j], topics[i]];
+    if (current === i + 1) current = j + 1; else if (current === j + 1) current = i + 1;
+  };
+  if (a === 'on') current = i + 1;
+  if (a === 'up') swap(i - 1);
+  if (a === 'down') swap(i + 1);
+  if (a === 'del') { topics.splice(i, 1); if (current > i + 1) current--; current = Math.max(1, Math.min(current, topics.length)); }
+  draw(); changed();
+};
+$('add').onclick = () => { topics.push(''); draw(); changed(); $('list').lastElementChild.querySelector('input').focus(); };
+$('keep').onclick = () => {
+  token = $('token').value.trim(); $('token').value = '';
+  try { localStorage.setItem(KEY, token); } catch (e) {}
+  draw(); msg(token ? 'Key saved. Press Save.' : 'Paste a token first');
+};
+$('forget').onclick = () => { token = ''; try { localStorage.removeItem(KEY); } catch (e) {} draw(); msg('Key removed'); };
+$('save').onclick = async () => {
+  if (!LOCAL && !token) return msg('Add your GitHub key first');
+  $('save').disabled = true; msg('Saving…');
+  try {
+    const {content, sha} = await read();
+    const kept = topics.map(t => t.trim());
+    const on = kept.slice(0, current - 1).filter(Boolean).length + 1;
+    content.topics = kept.filter(Boolean);
+    content.current = Math.max(1, Math.min(on, content.topics.length));
+    content.updated = Date.now();
+    if (LOCAL) {
+      const r = await fetch('/save', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(content)});
+      if (!r.ok) throw new Error('PC editor did not save');
+    } else {
+      await github({method: 'PUT', body: JSON.stringify({message: 'Update podcast rundown', content: b64(JSON.stringify(content, null, 2) + '\n'), sha})});
+    }
+    topics = content.topics; current = content.current; draw();
+    msg(LOCAL ? 'Saved' : 'Saved. On air in a minute or two.');
+  } catch (e) { msg(e.message); }
+  $('save').disabled = false;
+};
+(async () => {
+  try {
+    let got;
+    try { got = await read(); }
+    catch (e) { if (e.status !== 401) throw e; token = ''; got = await read(); }   // old key: ask for a new one
+    topics = got.content.topics || []; current = got.content.current || 1;
+    draw(); $('save').disabled = false; msg('Ready');
+  } catch (e) { msg('Could not load: ' + e.message); }
+})();
+</script></body></html>
