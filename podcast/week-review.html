@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>CWG Week in Review</title><link rel="stylesheet" href="podcast.css">
+<style>
+#cards{position:absolute;left:70px;right:70px;top:260px;bottom:110px;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:32px}
+.c{background:#fff;color:#0c1b3d;border-radius:16px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 10px 26px rgba(0,0,0,.35)}
+.k{font-size:42px;font-weight:900;letter-spacing:3px;color:#fff;padding:6px 30px}
+.v{flex:1;display:flex;align-items:center;justify-content:center;font-size:158px;font-weight:900;line-height:1}
+.v small{font-size:60px;margin-left:12px}
+.p{height:96px;display:flex;align-items:center;justify-content:space-between;gap:20px;padding:0 30px;background:#e8f0ff;font-size:44px;font-weight:700}
+.p span{white-space:nowrap;overflow:hidden;max-width:520px;height:60px}
+.p em{font-style:normal;color:#1974ff;white-space:nowrap}
+#note{position:absolute;left:70px;bottom:44px;font-size:28px;font-weight:600;color:#cfe3ff}
+</style></head><body><div id="stage" class="board">
+<div class="head"><h1>Week in Review<small id="range"></small></h1><img src="assets/logo.png" alt=""></div>
+<div id="cards"></div><div id="note"></div>
+</div>
+<script src="podcast.js"></script>
+<script src="stations.js"></script>
+<script src="review.js"></script>
+</body></html>

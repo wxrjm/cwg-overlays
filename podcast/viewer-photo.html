@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>CWG Viewer Photo of the Week</title><link rel="stylesheet" href="podcast.css">
+<style>
+#frame{position:absolute;left:70px;right:70px;top:240px;bottom:180px;display:flex;align-items:center;justify-content:center}
+#frame img{max-width:100%;max-height:100%;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 12px 30px rgba(0,0,0,.55))}
+#band{position:absolute;left:70px;right:70px;bottom:40px;height:116px;display:none;align-items:center;justify-content:space-between;gap:30px;padding:0 40px;background:#0c1b3d;border-bottom:5px solid #ffd23b;border-radius:12px}
+#who{font-size:56px;font-weight:900;white-space:nowrap}
+#where{flex:1;min-width:0;text-align:right;font-size:44px;font-weight:600;color:#cfe3ff;white-space:nowrap;overflow:hidden}
+</style></head><body><div id="stage" class="board">
+<div class="head"><h1>Viewer Photo<small>of the Week</small></h1><img src="assets/logo.png" alt=""></div>
+<div id="frame"></div><div id="band"><div id="who"></div><div id="where"></div></div>
+</div>
+<script src="podcast.js"></script>
+<script>
+watch(c => {
+  const p = c.photo || {};
+  $("frame").innerHTML = p.file ? `<img src="${esc(p.file)}?v=${encodeURIComponent(p.stamp || "")}" alt="">` : "";
+  $("band").style.display = p.name || p.place ? "flex" : "none";
+  $("who").textContent = p.name || "";
+  $("where").style.fontSize = "";
+  $("where").textContent = [p.caption, p.place].filter(Boolean).join(" · ");
+  squeeze($("where"), 26);
+});
+</script>
+</body></html>

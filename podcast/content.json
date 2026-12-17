@@ -1,0 +1,8 @@
+{
+  "topics": ["Week in Review", "Week Ahead", "Weather History", "Viewer Photo of the Week"],
+  "current": 1,
+  "review": {},
+  "ahead": {},
+  "history": [],
+  "photo": {}
+}

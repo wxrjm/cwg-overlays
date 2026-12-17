@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>CWG This Week in Weather History</title><link rel="stylesheet" href="podcast.css">
+<style>
+#items{position:absolute;left:70px;right:70px;top:260px;bottom:60px;display:flex;flex-direction:column;justify-content:center;gap:30px}
+.i{display:flex;height:232px;background:#fff;color:#0c1b3d;border-radius:14px;overflow:hidden}
+.y{width:360px;background:#1974ff;color:#fff;display:flex;flex-direction:column;justify-content:center;align-items:center;line-height:1}
+.y b{font-size:110px;font-weight:900}
+.y span{font-size:40px;font-weight:700;color:#ffd23b;margin-top:8px}
+.x{flex:1;min-width:0;align-self:center;max-height:200px;overflow:hidden;padding:4px 44px;font-size:56px;font-weight:700;line-height:1.15}
+</style></head><body><div id="stage" class="board">
+<div class="head"><h1>This Week<small>Carolina Weather History</small></h1><img src="assets/logo.png" alt=""></div>
+<div id="items"></div>
+</div>
+<script src="podcast.js"></script>
+<script>
+let saved = [];
+watch(async c => {
+  if (!saved.length) saved = await (await fetch("history.json", {cache: "no-store"})).json();
+  const week = [-3,-2,-1,0,1,2,3].map(n => isoDay(n).slice(5));
+  const all = [...(c.history || []), ...saved.filter(e => !(c.hidden || []).includes(e.date + "-" + e.year))];
+  const list = all.filter(e => week.includes(e.date.slice(-5))).slice(0, 3);
+  $("items").innerHTML = list.map(e => `<div class="i"><div class="y"><b>${esc(e.year)}</b><span>${dayText("2000-" + e.date.slice(-5), {month: "long", day: "numeric"})}</span></div><div class="x">${esc(e.text)}</div></div>`).join("");
+  document.querySelectorAll(".x").forEach(e => squeeze(e, 30));
+});
+</script>
+</body></html>

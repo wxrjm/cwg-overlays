@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>CWG Podcast Rundown</title><link rel="stylesheet" href="podcast.css">
+<style>
+#side{position:absolute;top:60px;right:40px;width:470px;max-height:880px;display:flex;flex-direction:column;border-radius:14px;overflow:hidden;background:#0c1b3d;box-shadow:0 10px 30px rgba(0,0,0,.45)}
+.left #side{right:auto;left:40px}
+#title{background:#1974ff;text-align:center;font-weight:900;font-size:46px;letter-spacing:3px;padding:16px;border-bottom:4px solid #fff}
+#list{display:flex;flex-direction:column;min-height:0}
+.t{display:flex;align-items:center;gap:18px;padding:0 22px;height:100px;min-height:0;flex-shrink:1;border-top:2px solid #2a4374;font-size:38px;font-weight:700;line-height:1.05}
+.t b{color:#ffd23b;font-weight:900;min-width:34px}
+.t span{overflow:hidden;max-height:86px}
+.t.on{background:#ffd23b;color:#0c1b3d;font-weight:900}
+.t.on b{color:#0c1b3d}
+.t.done{opacity:.5}
+</style></head><body><div id="stage">
+<div id="side"><div id="title">RUNDOWN</div><div id="list"></div></div>
+</div>
+<script src="podcast.js"></script>
+<script>
+if (Q.get("side") === "left") $("stage").className = "left";
+watch(c => {
+  const topics = c.topics || [];
+  const on = +(Q.get("on") || c.current || 1);   // ?on=3 pins the highlight
+  $("list").innerHTML = topics.map((t, i) => `<div class="t ${i + 1 === on ? "on" : i + 1 < on ? "done" : ""}"><b>${i + 1}</b><span>${esc(t)}</span></div>`).join("");
+  document.querySelectorAll(".t span").forEach(e => squeeze(e, 22));
+});
+</script>
+</body></html>

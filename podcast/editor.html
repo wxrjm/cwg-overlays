@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CWG Podcast Editor</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#061b45;color:#0c1b3d;font:16px Arial,sans-serif;padding:0 0 90px}
+main{max-width:860px;margin:auto;padding:14px}
+section{background:#fff;border-radius:12px;padding:16px;margin-bottom:14px}
+h2{margin:0 0 10px;color:#1974ff;font-size:19px}
+input,textarea{width:100%;font:16px Arial,sans-serif;padding:8px;border:1px solid #b8c6e0;border-radius:6px}
+button{font:700 15px Arial,sans-serif;padding:9px 14px;border:0;border-radius:8px;background:#1974ff;color:#fff;cursor:pointer}
+.row{display:flex;gap:8px;margin-bottom:8px;align-items:center}
+.row b{width:90px;flex:none}
+#now button{display:block;width:100%;text-align:left;margin-bottom:6px;background:#e8f0ff;color:#0c1b3d}
+#now button.on{background:#ffd23b}
+a{color:#1974ff;word-break:break-all}
+footer{position:fixed;left:0;right:0;bottom:0;background:#0c1b3d;color:#fff;padding:12px;display:flex;gap:14px;justify-content:center;align-items:center}
+</style></head><body><main>
+<section><h2>On air now (click, or press 1–9)</h2><div id="now"></div></section>
+<section><h2>Rundown topics (one per line)</h2><textarea id="topics" rows="7"></textarea></section>
+<section><h2>Week in review (blank = automatic)</h2><div id="review"></div></section>
+<section><h2>Week ahead</h2><div id="ahead"></div><button id="draft">Fill blank days from NWS</button></section>
+<section><h2>Extra history items (MM-DD | year | text, one per line)</h2><textarea id="history" rows="4" placeholder="12-19 | 1901 | Columbia records 1.5 inches of snow."></textarea></section>
+<section><h2>Viewer photo</h2><div class="row"><input type="file" id="file" accept="image/*"></div>
+<div class="row"><b>Name</b><input id="pname"></div><div class="row"><b>Town</b><input id="pplace"></div><div class="row"><b>Caption</b><input id="pcap"></div></section>
+<section><h2>Restream links</h2><div id="links"></div></section>
+</main>
+<footer><button id="send">Send to Restream</button><span id="msg">Saved changes show in OBS right away.</span></footer>
+<div id="stage" hidden></div>
+<script src="podcast.js"></script>
+<script>
+const CARDS = [['hot','Hottest'],['cold','Coldest'],['wet','Wettest'],['wind','Windiest']];
+const BASE = 'https://wxrjm.github.io/cwg-overlays/podcast/';
+const DAYS = [1,2,3,4,5,6,7].map(n => isoDay(n));
+let c, timer, chain = Promise.resolve();
+const msg = t => $('msg').textContent = t;
+async function post(path, body) {
+  const r = await fetch(path, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)});
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.error);
+  return j;
+}
+function save() {
+  clearTimeout(timer); timer = null;
+  chain = chain.then(() => post('/save', c)).then(() => msg('Saved')).catch(e => msg('Not saved: ' + e.message));
+  return chain;
+}
+const later = () => { clearTimeout(timer); timer = setTimeout(save, 400); };
+function drawNow() {
+  $('now').innerHTML = c.topics.map((t, i) => `<button class="${i + 1 === c.current ? 'on' : ''}" data-n="${i + 1}">${i + 1}. ${esc(t)}</button>`).join('');
+  $('links').innerHTML = ['week-review','week-ahead','history','viewer-photo','rundown'].map(n => `<p><a href="${BASE}${n}.html">${BASE}${n}.html</a></p>`).join('')
+    + '<p>One rundown widget per topic:</p>' + c.topics.map((t, i) => `<p>${esc(t)}<br><a href="${BASE}rundown.html?on=${i + 1}">${BASE}rundown.html?on=${i + 1}</a></p>`).join('');
+}
+function pick(n) { if (n >= 1 && n <= c.topics.length) { c.current = n; drawNow(); save(); } }
+$('now').onclick = e => e.target.dataset.n && pick(+e.target.dataset.n);
+addEventListener('keydown', e => { if (!/INPUT|TEXTAREA/.test(e.target.tagName)) pick(+e.key); });
+function bind(el, value, set) { el.value = value || ''; el.oninput = () => { set(el.value); later(); }; }
+(async () => {
+  c = await (await fetch('content.json', {cache:'no-store'})).json();
+  c.topics ||= []; c.review ||= {}; c.ahead ||= {}; c.history ||= []; c.photo ||= {}; c.current ||= 1;
+  bind($('topics'), c.topics.join('\n'), v => { c.topics = v.split('\n').map(s => s.trim()).filter(Boolean); drawNow(); });
+  $('review').innerHTML = CARDS.map(([k, l]) => `<div class="row"><b>${l}</b><input id="${k}-value" placeholder="value"><input id="${k}-place" placeholder="place"><input id="${k}-when" placeholder="day"></div>`).join('');
+  for (const [k] of CARDS) for (const f of ['value','place','when']) bind($(`${k}-${f}`), c.review[k]?.[f], v => (c.review[k] ||= {})[f] = v.trim());
+  $('ahead').innerHTML = DAYS.map(d => `<div class="row"><b>${dayText(d, {weekday:'short', day:'numeric'})}</b><input id="d${d}" maxlength="60"></div>`).join('');
+  for (const d of DAYS) bind($('d' + d), c.ahead[d], v => c.ahead[d] = v);
+  bind($('history'), c.history.map(e => `${e.date} | ${e.year} | ${e.text}`).join('\n'), v => {
+    c.history = v.split('\n').map(l => l.split('|').map(s => s.trim())).filter(p => /^\d\d-\d\d$/.test(p[0]) && p[2]).map(p => ({date:p[0], year:p[1], text:p.slice(2).join('|')}));
+  });
+  bind($('pname'), c.photo.name, v => c.photo.name = v);
+  bind($('pplace'), c.photo.place, v => c.photo.place = v);
+  bind($('pcap'), c.photo.caption, v => c.photo.caption = v);
+  drawNow();
+})();
+$('file').onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try {
+    const img = await createImageBitmap(f), k = Math.min(1, 1920 / img.width, 1080 / img.height);
+    const cv = Object.assign(document.createElement('canvas'), {width: Math.round(img.width * k), height: Math.round(img.height * k)});
+    cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+    const j = await post('/photo', {jpeg: cv.toDataURL('image/jpeg', .9)});
+    c.photo.file = 'photo.jpg'; c.photo.stamp = j.stamp; save();
+  } catch (err) { msg('Photo failed: ' + err.message); }
+};
+$('draft').onclick = async () => {
+  msg('Getting NWS forecasts…');
+  try {
+    const days = {};
+    for (const at of ['35.2271,-80.8431', '35.7796,-78.6382', '34.0007,-81.0348']) {   // Charlotte, Raleigh, Columbia
+      const p = await (await fetch('https://api.weather.gov/points/' + at)).json();
+      const f = await (await fetch(p.properties.forecast)).json();
+      for (const x of f.properties.periods) if (x.isDaytime) (days[x.startTime.slice(0, 10)] ||= []).push(x);
+    }
+    for (const d of DAYS) {
+      if (c.ahead[d] || !days[d]) continue;
+      const highs = days[d].map(x => x.temperature), lo = Math.min(...highs), hi = Math.max(...highs);
+      const sky = days[d].map(x => x.shortForecast.split(' then ')[0]);
+      const rank = s => ['Snow','Freezing','Sleet','Thunder','Showers','Rain'].findIndex(w => s.includes(w)) >>> 0;
+      sky.sort((a, b) => rank(a) - rank(b));
+      c.ahead[d] = `${sky[0]} · Highs ${lo === hi ? lo : lo + '–' + hi}`;
+      $('d' + d).value = c.ahead[d];
+    }
+    save();
+  } catch (e) { msg('NWS unavailable: ' + e.message); }
+};
+$('send').onclick = async () => {
+  msg('Sending…'); await save();
+  try { await post('/publish', {}); msg('Sent. Restream updates in a minute or two.'); }
+  catch (e) { msg('Not sent: ' + e.message); }
+};
+</script></body></html>

@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>CWG Week Ahead</title><link rel="stylesheet" href="podcast.css">
+<style>
+#rows{position:absolute;left:70px;right:70px;top:240px;bottom:40px;display:flex;flex-direction:column;gap:12px}
+.r{flex:1;display:flex;background:#fff;color:#0c1b3d;border-radius:12px;overflow:hidden;min-height:0}
+.d{width:330px;background:#1974ff;color:#fff;display:flex;flex-direction:column;justify-content:center;align-items:center;line-height:1}
+.d b{font-size:52px;font-weight:900;text-transform:uppercase}
+.d span{font-size:30px;font-weight:700;color:#ffd23b;margin-top:6px}
+.h{flex:1;min-width:0;align-self:center;padding:0 36px;font-size:56px;font-weight:700;white-space:nowrap;overflow:hidden}
+</style></head><body><div id="stage" class="board">
+<div class="head"><h1>Week Ahead</h1><img src="assets/logo.png" alt=""></div>
+<div id="rows"></div>
+</div>
+<script src="podcast.js"></script>
+<script>
+watch(c => {
+  const first = Q.get("start") === "today" ? 0 : 1;
+  $("rows").innerHTML = [...Array(7)].map((_, i) => {
+    const d = isoDay(first + i);
+    return `<div class="r"><div class="d"><b>${dayText(d, {weekday: "long"})}</b><span>${dayText(d, {month: "short", day: "numeric"})}</span></div><div class="h">${esc((c.ahead || {})[d])}</div></div>`;
+  }).join("");
+  document.querySelectorAll(".h").forEach(e => squeeze(e, 28));
+});
+</script>
+</body></html>
