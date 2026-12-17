@@ -1,1 +1,23 @@
-{"label":"WEATHER INFO","size":142,"speed":140,"show_source":true,"items":[{"text":"Carolina Weather Group"}]}
+{
+  "label": "WEATHER INFO",
+  "size": 142,
+  "speed": 140,
+  "show_source": true,
+  "items": [
+    {
+      "text": "YouTube: youtube.com/@CarolinaWeatherGroup"
+    },
+    {
+      "text": "Facebook: facebook.com/CarolinaWeatherGroup"
+    },
+    {
+      "text": "X: @CarolinaWxGroup"
+    },
+    {
+      "text": "Instagram: @CarolinaWxGroup"
+    },
+    {
+      "text": "Web: CarolinaWeatherGroup.com"
+    }
+  ]
+}
