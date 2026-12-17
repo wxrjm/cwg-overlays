@@ -38,36 +38,20 @@ addEventListener('resize',fit);fit();
 async function getJSON(u){const r=await fetch(u,{cache:'no-store',signal:AbortSignal.timeout(60000)});if(!r.ok)throw new Error(r.status);const j=await r.json();if(j.error)throw new Error(j.error.message);return j;}
 
 const NC={"obx": [[5306, "US 158 \u00b7 Kitty Hawk"], [5318, "US 158 \u00b7 Jockey's Ridge"], [5313, "US 64 \u00b7 Alligator River"], [6109, "NC 12 \u00b7 Oregon Inlet"], [5362, "NC 12 \u00b7 Pea Island"], [6111, "NC 12 \u00b7 Rodanthe"], [5363, "NC 12 \u00b7 Buxton"], [5360, "NC 12 \u00b7 Hatteras Village"], [5358, "NC 12 \u00b7 Ocracoke"]], "coast": [[5391, "NC 58 \u00b7 Atlantic Beach"], [5382, "US 70 \u00b7 New Bern"], [4780, "US 74 \u00b7 Wilmington"], [4776, "US 421 \u00b7 Cape Fear Bridge"], [6043, "US 17 \u00b7 Scotts Hill"]], "east": [[5420, "I-95 \u00b7 NC 42, Wilson"], [5429, "I-95 \u00b7 NC 48"], [6031, "I-95 \u00b7 Sunset Ave"], [5694, "I-95 \u00b7 NC 24, Fayetteville"], [5683, "I-74 at I-95 \u00b7 Lumberton"]], "raleigh": [[5593, "I-40 \u00b7 Wade Ave, Raleigh"], [5589, "I-40 \u00b7 Airport Blvd"], [5602, "I-40 \u00b7 US 70"], [5556, "US 1 \u00b7 Cary"], [6049, "US 1 \u00b7 NC 98, Wake Forest"], [5533, "I-40 \u00b7 Durham"]], "triad": [[5801, "I-40 \u00b7 US 220, Greensboro"], [5792, "I-40 \u00b7 NC 68"], [5744, "I-85 \u00b7 US 421"], [5728, "I-840 \u00b7 Greensboro"]], "charlotte": [[6095, "I-77 \u00b7 Trade St"], [4023, "I-77 \u00b7 Woodlawn Rd"], [4048, "I-85 \u00b7 Sugar Creek Rd"], [4061, "I-85 \u00b7 Bruton Smith Blvd"], [4171, "I-77 \u00b7 Sam Furr Rd"], [4189, "I-77 \u00b7 NC 150, Mooresville"]], "mountains": [[4228, "I-240 at I-26 \u00b7 Asheville"], [4210, "I-26 \u00b7 Asheville Airport"], [4214, "I-40 \u00b7 US 25"], [6102, "I-26 \u00b7 Hendersonville"], [6098, "I-40 \u00b7 Pigeon River Gorge"]]};
-const SC_URL='https://sc.cdn.iteris-atis.com/geojson/icons/metadata/icons.cameras.geojson';
 const AREAS={obx:'OUTER BANKS',coast:'NC COAST',east:'EASTERN NC',raleigh:'TRIANGLE',triad:'TRIAD',charlotte:'CHARLOTTE',mountains:'NC MOUNTAINS',upstate:'UPSTATE SC',midlands:'MIDLANDS',grandstrand:'GRAND STRAND',lowcountry:'LOWCOUNTRY'};
-/* SC cameras are picked by area: [lon, lat] center */
-const SC={upstate:[-82.39,34.85],midlands:[-81.03,34.00],grandstrand:[-78.89,33.72],lowcountry:[-79.98,32.82]};
+const SC={"upstate": [[30099, "I-385 \u00b7 Stone Ave, Greenville"], [30098, "I-385 \u00b7 Mile 41.5"], [30035, "I-85 \u00b7 Mauldin Rd"], [30037, "I-85 \u00b7 Mile 47"]], "midlands": [[10005, "I-126 \u00b7 Elmwood Ave, Columbia"], [10006, "I-126 \u00b7 Huger St"], [10002, "I-77 \u00b7 Mile 4.9"], [10113, "I-77 \u00b7 Mile 10.8"], [10064, "I-20 \u00b7 Mile 67"]], "grandstrand": [[50018, "US 17 \u00b7 29th Ave, Myrtle Beach"], [50017, "US 17 \u00b7 10th Ave"], [50016, "US 501 \u00b7 Intracoastal Waterway"], [50040, "SC 31 \u00b7 Mile 13.9"], [50038, "Dick Pond Rd \u00b7 Socastee Bridge"]], "lowcountry": [[60064, "US 17 \u00b7 Charleston"], [60125, "US 17 \u00b7 Ashley River Bridge"], [60074, "I-26 \u00b7 Mile 218.5"], [60045, "I-526 \u00b7 Leeds Ave"]]};
 const SEC=Math.max(4,+Q.get('sec')||10);
 const want=(Q.get('region')||Object.keys(AREAS).join(',')).split(',').filter(k=>AREAS[k]);
 if(!want.length) want.push(...Object.keys(AREAS));
 if(want.length===1) $('area').textContent=AREAS[want[0]];
 const nc=k=>(NC[k]||[]).map(([id,n])=>({area:k,name:n,by:'NCDOT',url:`https://www.drivenc.gov/map/Cctv/${id}`}));
-let sc={};
-async function loadSC(){
-  try{
-    const j=await getJSON(SC_URL);
-    for(const [k,[lon,lat]] of Object.entries(SC)){
-      const perRoute={};   // nearest first, no more than two per road
-      sc[k]=j.features.map(f=>({p:f.properties,d:Math.hypot((f.geometry.coordinates[0]-lon)*.83,f.geometry.coordinates[1]-lat)}))
-        .filter(({p,d})=>d<.3&&p.image_url&&String(p.active)!=='false'&&!p.problem_stream)
-        .sort((a,b)=>a.d-b.d)
-        .filter(({p})=>{const r=p.route||p.description;return (perRoute[r]=(perRoute[r]||0)+1)<=2;})
-        .slice(0,6).map(({p})=>({area:k,name:p.description||p.name,by:'SCDOT',url:p.image_url}));
-    }
-  }catch(e){console.warn('SC cameras:',e);}
-}
-const list=()=>want.flatMap(k=>SC[k]?sc[k]||[]:nc(k));
+const sc=k=>(SC[k]||[]).map(([id,n])=>({area:k,name:n,by:'SCDOT',url:`https://scdotsnap.us-east-1.skyvdn.com/thumbs/${id}.flv.png`}));
+const list=()=>want.flatMap(k=>SC[k]?sc(k):nc(k));
 let i=0, front='a', misses=0;
 const load=url=>new Promise((ok,no)=>{const im=new Image(),t=setTimeout(no,8000);im.onload=()=>{clearTimeout(t);ok();};im.onerror=()=>{clearTimeout(t);no();};im.src=url;});
 async function run(){
   for(;;){
-    const cams=list(); if(!cams.length){$('none').style.display='flex';$('tag').style.display='none';await sleep(30000);await loadSC();continue;}
-    const c=cams[i++%cams.length], url=c.url+(c.url.includes('?')?'&':'?')+'t='+Date.now();
+    const cams=list(); const c=cams[i++%cams.length], url=c.url+(c.url.includes('?')?'&':'?')+'t='+Date.now();
     try{await load(url);}catch(e){if(++misses>=cams.length){$('none').style.display='flex';await sleep(20000);misses=0;}await sleep(200);continue;}
     misses=0; $('none').style.display='none'; $('tag').style.display='flex';
     const back=front==='a'?'b':'a'; $(back).src=url; $(back).classList.add('on'); $(front).classList.remove('on'); front=back;
@@ -76,5 +60,5 @@ async function run(){
     await sleep(SEC*1000);
   }
 }
-(async()=>{if(want.some(k=>SC[k])) await loadSC(); run(); setInterval(loadSC,30*60000);})();
+run();
 </script></body></html>
