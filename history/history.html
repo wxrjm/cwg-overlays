@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>CWG Carolina Weather History</title><link rel="stylesheet" href="history.css">
+<style>
+#items{position:absolute;left:70px;right:70px;top:244px;bottom:56px;display:flex;flex-direction:column;justify-content:center;gap:20px}
+.i{display:flex;height:244px;flex:none;background:#fff;color:#0c1b3d;border-radius:14px;overflow:hidden}
+.y{width:330px;flex:none;color:#fff;display:flex;flex-direction:column;justify-content:center;align-items:center;line-height:1}
+.y b{font-size:104px;font-weight:900}
+.y span{font-size:38px;font-weight:700;margin-top:8px}
+.y em{font-style:normal;font-size:26px;font-weight:900;letter-spacing:3px;text-transform:uppercase;margin-top:14px;background:rgba(0,0,0,.28);padding:5px 14px;border-radius:6px}
+.x{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;padding:0 40px;gap:8px}
+.t{display:flex;align-items:center;justify-content:space-between;gap:20px}
+.t h2{font-size:52px;font-weight:900;line-height:1.05;white-space:nowrap;overflow:hidden;min-width:0}
+.t i{font-style:normal;font-size:28px;font-weight:900;color:#fff;background:#0c1b3d;border-radius:6px;padding:4px 14px;white-space:nowrap}
+.d{font-size:36px;font-weight:600;line-height:1.18;max-height:88px;overflow:hidden}
+.m{font-size:36px;font-weight:900;color:#1456c4;white-space:nowrap;overflow:hidden}
+#foot{position:absolute;right:70px;bottom:14px;font-size:26px;font-weight:700;color:#cfe3ff}
+.none{text-align:center;font-size:54px;font-weight:700}
+</style></head><body><div id="stage" class="board">
+<div class="head"><h1 id="h1">This Week<small>Carolina Weather History</small></h1><img src="assets/logo.png" alt=""></div>
+<div id="items"></div><div id="foot"></div>
+</div>
+<script src="common.js"></script>
+<script src="pick.js"></script>
+<script>
+let events = null, pages = [], page = 0, timer = null;
+const secs = Math.max(5, +Q.get("seconds") || 12);
+function show() {
+  const list = pages[page] || [];
+  $("items").innerHTML = list.length ? list.map(e => `<div class="i"><div class="y" style="background:${TYPES[e.type]?.[1] || "#1974ff"}"><b>${esc(e.year)}</b><span>${dayText("2000-" + e.date, {month: "long", day: "numeric"})}</span><em>${esc(TYPES[e.type]?.[0] || e.type)}</em></div><div class="x"><div class="t"><h2>${esc(e.title || "")}</h2>${e.state ? `<i>${esc(e.state)}</i>` : ""}</div><div class="d">${esc(e.text)}</div>${e.impact ? `<div class="m">${esc(e.impact)}</div>` : ""}</div></div>`).join("")
+    : '<div class="none">No history entries for these dates.</div>';
+  $("foot").textContent = pages.length > 1 ? `${page + 1} / ${pages.length}` : "";
+  document.querySelectorAll(".t h2,.d,.m").forEach(e => squeeze(e, 24));
+}
+watch(async c => {
+  events ||= await (await fetch("events.json", {cache: "no-store"})).json();
+  const r = pick(events, c, Q);
+  $("h1").innerHTML = `${esc(r.heading)}<small>Carolina Weather History</small>`;
+  pages = [];
+  for (let i = 0; i < r.list.length; i += 3) pages.push(r.list.slice(i, i + 3));
+  page = 0; show();
+  clearInterval(timer);
+  if (pages.length > 1) timer = setInterval(() => { page = (page + 1) % pages.length; show(); }, secs * 1000);
+});
+</script>
+</body></html>

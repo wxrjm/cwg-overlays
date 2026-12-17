@@ -1,0 +1,13 @@
+@font-face{font-family:'SS3';font-weight:400;src:url(assets/ss3-400.woff2) format('woff2')}
+@font-face{font-family:'SS3';font-weight:600;src:url(assets/ss3-600.woff2) format('woff2')}
+@font-face{font-family:'SS3';font-weight:700;src:url(assets/ss3-700.woff2) format('woff2')}
+@font-face{font-family:'SS3';font-weight:900;src:url(assets/ss3-900.woff2) format('woff2')}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden;background:transparent;font-family:'SS3',Arial,sans-serif;color:#fff}
+#stage{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0}
+.board{background:radial-gradient(ellipse at 50% 38%,#0f4bb0 0%,#0a2a6b 45%,#061b45 100%)}
+.head{position:absolute;left:70px;right:70px;top:44px;height:170px;display:flex;align-items:center;justify-content:space-between;border-bottom:6px solid #1974ff}
+.head h1{font-size:84px;font-weight:900;text-transform:uppercase;letter-spacing:2px;line-height:1}
+.head h1 small{display:block;font-size:36px;font-weight:700;color:#ffd23b;margin-top:10px}
+.head h1 small{color:#ffd23b}
+.head img{height:146px}

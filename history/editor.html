@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CWG Weather History Editor</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#061b45;color:#0c1b3d;font:16px Arial,sans-serif;padding-bottom:80px}
+main{max-width:860px;margin:auto;padding:14px}
+section{background:#fff;border-radius:12px;padding:16px;margin-bottom:14px}
+h2{margin:0 0 10px;color:#1974ff;font-size:19px}
+input,select,textarea{font:16px Arial,sans-serif;padding:8px;border:1px solid #b8c6e0;border-radius:6px;width:100%}
+.row{display:flex;gap:8px;margin-bottom:8px}
+.ev{border-top:1px solid #d5dfef;padding:9px 0;display:flex;gap:10px;align-items:flex-start}
+.ev.off{opacity:.45}
+.ev div{flex:1;min-width:0}
+button{font:700 14px Arial,sans-serif;padding:7px 11px;border:0;border-radius:8px;background:#1974ff;color:#fff;cursor:pointer}
+button.alt{background:#e8f0ff;color:#0c1b3d}
+button.pin{background:#ffd23b;color:#0c1b3d}
+a{color:#1974ff}
+footer{position:fixed;left:0;right:0;bottom:0;background:#0c1b3d;color:#fff;padding:12px;display:flex;gap:14px;justify-content:center;align-items:center}
+</style></head><body><main>
+<section><h2>Browse and choose</h2>
+<div class="row"><select id="view"><option value="week">On screen this week</option><option value="all">Every entry</option></select><select id="kind"><option value="">All types</option></select><input id="find" placeholder="Search"></div>
+<div id="list"></div></section>
+<section><h2>Add your own</h2>
+<div class="row"><input id="date" placeholder="MM-DD"><input id="year" placeholder="Year"><select id="type"></select><select id="state"><option>NC</option><option>SC</option><option>NC · SC</option></select></div>
+<div class="row"><input id="title" placeholder="Headline" maxlength="40"></div>
+<div class="row"><input id="text" placeholder="What happened" maxlength="110"></div>
+<div class="row"><input id="impact" placeholder="Impact (deaths, totals, gusts)" maxlength="60"></div>
+<button id="add">Add entry</button></section>
+<section><h2>Restream links</h2><div id="links"></div></section>
+</main>
+<footer><button id="send">Send to Restream</button><span id="msg">Changes show in OBS right away.</span></footer>
+<div id="stage" hidden></div>
+<script src="common.js"></script>
+<script src="pick.js"></script>
+<script>
+let events, c, chain = Promise.resolve();
+const msg = t => $('msg').textContent = t;
+async function post(path, body) {
+  const r = await fetch(path, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.error);
+}
+const save = () => chain = chain.then(() => post('/save', c)).then(() => msg('Saved')).catch(e => msg('Not saved: ' + e.message));
+const flip = (key, id) => { c[key] = c[key].includes(id) ? c[key].filter(x => x !== id) : [...c[key], id]; save(); draw(); };
+function draw() {
+  const all = [...c.extra, ...events], find = $('find').value.toLowerCase(), kind = $('kind').value;
+  let list = all;
+  if ($('view').value === 'week') {
+    const on = new Set(pick(events, {...c, hidden: []}, new URLSearchParams()).list.map(idOf));
+    list = all.filter(e => on.has(idOf(e)));
+  }
+  list = list.filter(e => (!kind || e.type === kind) && JSON.stringify(e).toLowerCase().includes(find)).sort((a, b) => a.date.localeCompare(b.date) || a.year - b.year);
+  $('list').innerHTML = list.map(e => { const id = idOf(e); return `<div class="ev ${c.hidden.includes(id) ? 'off' : ''}" data-id="${esc(id)}"><div><b>${esc(e.date)}-${esc(e.year)} · ${esc(e.title)}</b><br>${esc(e.text)} <i>${esc(e.impact)}</i><br>${/^https:/.test(e.source) ? `<a href="${esc(e.source)}" target="_blank" rel="noopener">source</a>` : e.own ? 'your entry' : 'no source link'}</div>
+<button class="${c.pinned.includes(id) ? 'pin' : 'alt'}" data-a="pinned">${c.pinned.includes(id) ? 'Pinned' : 'Pin'}</button><button class="alt" data-a="hidden">${c.hidden.includes(id) ? 'Show' : 'Hide'}</button>${e.own ? '<button class="alt" data-a="del">Delete</button>' : ''}</div>`; }).join('') || '<p>Nothing matches.</p>';
+}
+$('list').onclick = e => {
+  const a = e.target.dataset.a; if (!a) return;
+  const id = e.target.closest('.ev').dataset.id;
+  if (a === 'del') { c.extra = c.extra.filter(x => idOf(x) !== id); save(); draw(); } else flip(a, id);
+};
+$('add').onclick = () => {
+  const v = k => $(k).value.trim();
+  const d = new Date('2000-' + v('date') + 'T12:00:00Z');
+  if (!/^\d\d-\d\d$/.test(v('date')) || isNaN(d) || d.toISOString().slice(5, 10) !== v('date') || !/^\d{4}$/.test(v('year')) || !v('title') || !v('text')) return msg('Need a real MM-DD date, a year, a headline and what happened.');
+  c.extra.push({id: 'own-' + Date.now(), own: true, date: v('date'), year: +v('year'), type: v('type'), state: v('state'), title: v('title'), text: v('text'), impact: v('impact'), source: ''});
+  for (const k of ['date', 'year', 'title', 'text', 'impact']) $(k).value = '';
+  save(); draw();
+};
+$('send').onclick = async () => {
+  msg('Sending…'); await save();
+  try { await post('/publish', {}); msg('Sent. Restream updates in a minute or two.'); } catch (e) { msg('Not sent: ' + e.message); }
+};
+(async () => {
+  events = await (await fetch('events.json', {cache: 'no-store'})).json();
+  c = await (await fetch('content.json', {cache: 'no-store'})).json();
+  c.hidden ||= []; c.pinned ||= []; c.extra ||= [];
+  const opts = Object.entries(TYPES).map(([k, [n]]) => `<option value="${k}">${n}</option>`).join('');
+  $('type').innerHTML = opts; $('kind').innerHTML += opts;
+  for (const k of ['view', 'kind', 'find']) $(k).oninput = draw;
+  const base = 'https://wxrjm.github.io/cwg-overlays/history/history.html';
+  $('links').innerHTML = [['This week', ''], ['On this day', '?mode=today'], ['All hurricanes', '?mode=all&type=hurricane'], ['All tornadoes', '?mode=all&type=tornado']]
+    .map(([n, q]) => `<p>${n}<br><a href="${base + q}">${base + q.replace(/&/g, '&amp;')}</a></p>`).join('');
+  draw();
+})();
+</script></body></html>
