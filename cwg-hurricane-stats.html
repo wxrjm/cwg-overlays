@@ -20,7 +20,7 @@ html,body{width:100%;height:100%;overflow:hidden;background:transparent;font-fam
 .v{font-size:50px;font-weight:800;color:#0a1a33;line-height:1.05;white-space:nowrap}
 .v small{font-size:28px;font-weight:700;margin-left:7px}
 /* box layout: bottom left, above the logo */
-.box #panel{left:0;right:auto;bottom:100px;width:800px;height:auto;flex-direction:column}
+.box #panel{left:0;right:auto;bottom:120px;width:800px;height:auto;flex-direction:column}
 .box #top{flex:none;flex-direction:column}
 .box #name{flex:none;height:80px;justify-content:center}
 .box #cat{height:58px}
@@ -69,7 +69,7 @@ html,body{width:100%;height:100%;overflow:hidden;background:transparent;font-fam
 <form id="setup">
   <h3>Look</h3>
   <label>Layout<select name="layout"><option value="bar">Bar</option><option value="box">Box (bottom left)</option></select></label>
-  <label>Size (%)<input name="size" type="number" min="40" max="160" step="5" placeholder="auto"></label>
+  <label>Size (%)<input name="size" type="number" min="10" max="160" step="5" placeholder="auto"></label>
   <label>Height above bottom<input name="lift" type="number" min="0" step="10" placeholder="auto"></label>
   <label>Header color<input name="color" type="color"></label>
   <label>Show pressure<input name="showpres" type="checkbox"></label>
@@ -204,7 +204,7 @@ function apply() {
   $('stage').classList.toggle('box', box);
   const panel = $('panel');
   panel.style.transformOrigin = 'left bottom';
-  panel.style.transform = `scale(${(Math.min(160, Math.max(40, +S.size || (box ? 50 : 100)))) / 100})`;
+  panel.style.transform = `scale(${(Math.min(160, Math.max(10, +S.size || (box ? 50 : 100)))) / 100})`;
   panel.style.bottom = S.lift !== '' && has(S.lift) ? +S.lift + 'px' : '';
   $('top').style.background = S.color === DEFAULTS.color
     ? 'linear-gradient(180deg,#2a80ff,#1974ff 55%,#1970f3)' : S.color;
