@@ -21,7 +21,7 @@ svg text{font-family:'Barlow CWG','Arial Narrow',sans-serif}
 #tag{position:absolute;left:40px;bottom:40px;display:flex;border-radius:12px;overflow:hidden;box-shadow:0 8px 22px rgba(0,0,0,.45);font-weight:800}
 #place{background:#1974ff;color:#fff;font-size:56px;padding:6px 30px}
 #by{background:#0c1b3d;color:#ffd23b;font-size:32px;padding:0 24px;display:flex;align-items:center}
-#warn{position:absolute;left:0;right:0;top:0;display:none;background:rgba(12,27,61,.93);color:#fff;font-weight:800}
+#warn{position:absolute;left:0;right:0;bottom:0;display:none;background:rgba(12,27,61,.93);color:#fff;font-weight:800}
 #whead{display:flex;justify-content:space-between;align-items:center;gap:24px;padding:6px 40px;font-size:60px;background:#c4121f}
 #warn.svr #whead{background:#ffb000;color:#0b2550}
 #whead span{font-size:42px;white-space:nowrap}
@@ -105,8 +105,8 @@ function banner(w){
   $('area').textContent=TEST?'TEST':'LIVE WARNING';
   fitView($('warn').offsetHeight);
 }
-/* keep the whole camera picture below the warning details */
-function fitView(h){for(const id of ['a','b']){$(id).style.top=h+'px';$(id).style.height=`calc(100% - ${h}px)`;}}
+/* camera picture on top, warning details underneath */
+function fitView(h){for(const id of ['a','b'])$(id).style.height=h?`calc(100% - ${h}px)`:'100%';$('tag').style.bottom=h?h+20+'px':'';}
 function paint(url,name,by){
   $('none').style.display='none'; $('tag').style.display='flex';
   const back=front==='a'?'b':'a'; $(back).src=url; $(back).classList.add('on'); $(front).classList.remove('on'); front=back;
