@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>CWG Info Ticker</title>
+<!-- OBS Browser Source: 1920 x 142 (or full canvas; bar sits at the bottom). Size is set in the editor. -->
+<style>
+  :root{--navy:#10264f;--s:.8}
+  html,body{margin:0;height:100%;background:transparent;overflow:hidden;font-family:"Segoe UI",Arial,Helvetica,sans-serif;-webkit-font-smoothing:antialiased}
+  #bar{position:absolute;left:0;bottom:0;width:calc(100% / var(--s));height:178px;transform:scale(var(--s));transform-origin:left bottom;display:flex;background:#0c1b3d}
+  #logoBox{flex:none;width:236px;display:flex;align-items:center;justify-content:center;position:relative;z-index:3;background:linear-gradient(180deg,#2166cc,#0b2a66);border-right:4px solid #fff}
+  #logo{max-height:118px;max-width:210px}
+  #stack{flex:1;min-width:0;display:flex;flex-direction:column}
+  #r1{flex:none;height:62px;display:flex;align-items:center;padding:0 26px;background:linear-gradient(180deg,#2a80ff,#1974ff 55%,#1970f3);color:#fff;font-weight:900;font-size:40px;letter-spacing:2px;text-transform:uppercase;white-space:nowrap;overflow:hidden}
+  #view{flex:1;position:relative;overflow:hidden;background:#fff}
+  #track{position:absolute;left:0;top:0;height:100%;display:flex;white-space:nowrap;will-change:transform}
+  .unit{display:flex;align-items:center;flex:none;color:var(--navy);font-weight:800;font-size:46px}
+  .st{background:var(--navy);color:#fff;border-radius:7px;font-size:30px;padding:2px 14px;margin-right:20px}
+  .src{color:#5a6f99;font-weight:700;font-size:28px;margin-left:18px}
+  .dv{width:16px;height:16px;background:#1974ff;transform:rotate(45deg);margin:0 54px;flex:none}
+</style>
+</head>
+<body>
+<div id="bar">
+  <div id="logoBox"><img id="logo" alt="" src="/logo"></div>
+  <div id="stack"><div id="r1"></div><div id="view"><div id="track"></div></div></div>
+</div>
+<script>
+const view = document.getElementById('view'), track = document.getElementById('track');
+let list = [], pos = 0, sig = '', x = 0, total = 0, speed = 140, last = performance.now();
+function el(cls, text){ const e = document.createElement('span'); e.className = cls; e.textContent = text; return e; }
+function build(s){
+  const mine = s.mode === 'news' ? [] : s.items.map(t => ({key:'t:' + t, text:t}));
+  const news = s.mode === 'text' ? [] : s.news.filter(n => n.on).map(n => ({key:n.id + n.text, text:n.text, st:n.state, src:s.show_source ? n.source : ''}));
+  const socials = s.show_socials ? s.socials.map(t => ({key:'s:' + t, text:t})) : [];
+  return mine.concat(news, socials);
+}
+function unit(i){
+  const u = document.createElement('div'); u.className = 'unit'; u.dataset.key = i.key;
+  if (i.st) u.append(el('st', i.st));
+  u.append(el('', i.text));
+  if (i.src) u.append(el('src', i.src));
+  u.append(el('dv', ''));
+  return u;
+}
+// drop queued items that have not reached the screen yet; anything visible finishes its pass
+function trim(){
+  let left = x, shown = null;
+  for (const k of [...track.children]){
+    if (left > view.clientWidth){ total -= k._w; k.remove(); } else shown = k.dataset.key;
+    left += k._w;
+  }
+  const at = list.findIndex(i => i.key === shown);
+  pos = at < 0 ? 0 : at + 1;
+}
+async function poll(){
+  try {
+    const s = await (await fetch('/api/state', {cache:'no-store'})).json();
+    speed = s.speed;
+    document.documentElement.style.setProperty('--s', s.size / 178);
+    document.getElementById('r1').textContent = s.label;
+    const next = build(s), n = JSON.stringify([next, s.show_source]);
+    if (n !== sig){ sig = n; list = next; trim(); }
+    document.getElementById('bar').style.display = list.length || track.children.length ? 'flex' : 'none';
+  } catch(e){}   // server closed: keep running what we have
+}
+function frame(t){
+  const dt = Math.min(.1, (t - last) / 1000); last = t;
+  const vw = view.clientWidth;
+  if (track.firstElementChild) x -= speed * dt; else x = vw;
+  let f = track.firstElementChild;
+  while (f && -x >= f._w){ x += f._w; total -= f._w; f.remove(); f = track.firstElementChild; }
+  for (let g = 0; list.length && total + x < vw + 400 && g < 60; g++){
+    const u = unit(list[pos % list.length]); pos = (pos + 1) % list.length;
+    track.appendChild(u); u._w = u.offsetWidth; total += u._w;
+  }
+  track.style.transform = 'translate3d(' + x.toFixed(2) + 'px,0,0)';
+  requestAnimationFrame(frame);
+}
+x = view.clientWidth;
+poll(); setInterval(poll, 3000); requestAnimationFrame(frame);
+</script>
+</body>
+</html>

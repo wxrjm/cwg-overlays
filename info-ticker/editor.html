@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Info Ticker Editor</title>
+<style>
+  body{margin:0;background:#0c1b3d;color:#fff;font:16px "Segoe UI",Arial,sans-serif}
+  main{max-width:900px;margin:0 auto;padding:20px}
+  h2{margin:26px 0 8px;font-size:18px}
+  textarea,input[type=text],input[type=number],select{box-sizing:border-box;font:inherit;padding:8px;border:0;border-radius:6px;background:#fff;color:#10264f}
+  textarea{width:100%;height:220px;resize:vertical}
+  button{font:inherit;font-weight:700;padding:9px 18px;border:0;border-radius:6px;background:#1974ff;color:#fff;cursor:pointer}
+  button.on{background:#ffd23b;color:#10264f}
+  .row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+  .news{display:flex;gap:10px;align-items:center;margin:6px 0}
+  .news input[type=text]{flex:1;min-width:0}
+  .news input[type=checkbox]{width:20px;height:20px}
+  .news a{color:#9fc4ff;font-size:13px;width:190px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+  #msg{color:#ffd23b}
+  #pvbox{overflow:hidden;border:1px dashed #456;background:#000}
+  iframe{display:block;width:1920px;height:170px;border:0;transform-origin:0 0}
+</style>
+</head>
+<body>
+<main>
+  <div id="pvbox"><iframe id="pv" src="/ticker" scrolling="no"></iframe></div>
+  <h2>Show on air</h2>
+  <div class="row" id="modes">
+    <button data-m="text">My text</button><button data-m="news">News</button><button data-m="both">Both</button>
+    <button id="publish">Send to Restream</button>
+    <span id="msg"></span>
+  </div>
+  <p id="pub"></p>
+  <h2>My text (one item per line)</h2>
+  <textarea id="items" placeholder="Paste here"></textarea>
+  <div class="row"><button id="saveText">Put on air</button><button id="clear">Clear box</button></div>
+  <h2>Social media (default crawl)</h2>
+  <textarea id="socials" style="height:130px"></textarea>
+  <div class="row"><button id="saveSocials">Save handles</button><label><input type="checkbox" id="show_socials"> Show in crawl</label></div>
+  <h2>NC / SC weather news</h2>
+  <div class="row">
+    <button id="search">Search news now</button>
+    <label><input type="checkbox" id="auto_air"> Air new headlines automatically</label>
+    <label><input type="checkbox" id="show_source"> Show source</label>
+  </div>
+  <div id="news"></div>
+  <p><a style="color:#9fc4ff;font-size:13px" href="https://www.gdeltproject.org/" target="_blank" rel="noopener">News search: the GDELT Project</a></p>
+  <h2>Settings</h2>
+  <div class="row">
+    <label>Label <input type="text" id="label" maxlength="40"></label>
+    <label>Speed <input type="number" id="speed" min="40" max="400" step="10"></label>
+    <label>Height <select id="size"><option>116</option><option>142</option><option>162</option></select></label>
+  </div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+function fit(){ const s = $('pvbox').clientWidth / 1920; $('pv').style.transform = 'scale(' + s + ')'; $('pvbox').style.height = 170 * s + 'px'; }
+addEventListener('resize', fit); fit();
+let dirty = false, socialDirty = false, newsSig = '';
+async function call(path, body){
+  const r = await fetch(path, body === undefined ? {cache:'no-store'} : {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)});
+  const j = await r.json(); if (!r.ok) throw new Error(j.error || r.status); return j;
+}
+function show(s){
+  if (!dirty) $('items').value = s.items.join('\n');
+  for (const b of $('modes').querySelectorAll('button')) b.classList.toggle('on', b.dataset.m === s.mode);
+  if (!socialDirty) $('socials').value = s.socials.join('\n');
+  $('show_socials').checked = s.show_socials;
+  $('auto_air').checked = s.auto_air; $('show_source').checked = s.show_source;
+  for (const k of ['label','speed','size']) if (document.activeElement !== $(k)) $(k).value = s[k];
+  $('msg').textContent = s.news_error ? 'News search problem: ' + s.news_error : s.news_time ? 'News checked ' + new Date(s.news_time*1000).toLocaleTimeString() : '';
+  const sig = JSON.stringify(s.news);
+  if (sig === newsSig || $('news').contains(document.activeElement) && document.activeElement.type === 'text') return;
+  newsSig = sig;
+  $('news').replaceChildren(...s.news.map(n => {
+    const d = document.createElement('div'); d.className = 'news';
+    const c = document.createElement('input'); c.type = 'checkbox'; c.checked = n.on;
+    const t = document.createElement('input'); t.type = 'text'; t.value = n.text;
+    const a = document.createElement('a'); a.textContent = n.state + ' · ' + n.source; a.target = '_blank'; a.rel = 'noopener';
+    if (/^https:/.test(n.link)) a.href = n.link;
+    const send = () => save({news:[{id:n.id, on:c.checked, text:t.value}]});
+    c.onchange = send; t.onchange = send;
+    d.append(c, t, a); return d;
+  }));
+}
+async function save(d){ try { show(await call('/api/save', d)); } catch(e){ $('msg').textContent = 'Not saved: is the server window open?'; } }
+$('items').oninput = () => dirty = true;
+$('saveText').onclick = async () => { const items = $('items').value.split(/\r?\n/); dirty = false; await save({items}); };
+$('clear').onclick = () => { $('items').value = ''; dirty = true; $('items').focus(); };
+for (const b of $('modes').querySelectorAll('button')) b.onclick = () => save({mode:b.dataset.m});
+$('socials').oninput = () => socialDirty = true;
+$('saveSocials').onclick = async () => { const socials = $('socials').value.split(/\r?\n/); socialDirty = false; await save({socials}); };
+for (const k of ['auto_air','show_source','show_socials']) $(k).onchange = () => save({[k]:$(k).checked});
+$('label').onchange = () => save({label:$('label').value});
+$('speed').onchange = () => save({speed:+$('speed').value});
+$('size').onchange = () => save({size:+$('size').value});
+$('search').onclick = async () => {
+  $('msg').textContent = 'Searching...';
+  try { show(await call('/api/search', {})); } catch(e){ $('msg').textContent = 'Search failed: ' + e.message; }
+};
+$('publish').onclick = async () => {
+  $('publish').disabled = true; $('pub').textContent = 'Sending...';
+  try {
+    if (dirty){ const items = $('items').value.split(/\r?\n/); dirty = false; await save({items}); }
+    if (socialDirty){ const socials = $('socials').value.split(/\r?\n/); socialDirty = false; await save({socials}); }
+    await call('/api/publish', {});
+    $('pub').textContent = 'Sent ' + new Date().toLocaleTimeString() + '. Restream updates in a minute or two.';
+  } catch(err){ $('pub').textContent = 'Not sent: ' + err.message; }
+  $('publish').disabled = false;
+};
+async function tick(){ try { show(await call('/api/state')); } catch(e){ $('msg').textContent = 'Server not running'; } }
+tick(); setInterval(tick, 5000);
+</script>
+</body>
+</html>
