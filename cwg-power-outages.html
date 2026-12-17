@@ -78,13 +78,38 @@ function draw(features){
   $('side').innerHTML=`<div class="big"><span>NC</span><b>${num(nc)}</b></div><div class="big"><span>SC</span><b>${num(sc)}</b></div>`
     +(list.slice(0,8).map(c=>`<div class="row" style="border-left:14px solid ${color(c.out)}"><span>${esc(c.name)}<small>${c.st}</small></span><b>${num(c.out)}</b></div>`).join('')
     ||'<div class="row"><span>No outages reported</span></div>');
-  $('svg').innerHTML=baseFill+lines+list.slice().reverse().filter(c=>c.pt).map(c=>{
+  dots=list.slice().reverse().filter(c=>c.pt).map(c=>{
     const [x,y]=px(c.pt.x,c.pt.y), r=Math.min(56,6+Math.sqrt(c.out)*.5);
     return `<circle cx="${x}" cy="${y}" r="${r}" fill="${color(c.out)}" fill-opacity=".8" stroke="#0b2550" stroke-width="1.5"/>`;}).join('');
+  drawMap();
   const t=edited?new Date(edited):null, old=t&&Date.now()-t>36e5;
   $('asof').textContent=t?`Customers out · ${when(t)}`:'Customers out';
   $('stamp').className=old?'bad':''; $('stamp').textContent=old?'DATA DELAYED':'Duke Energy customers only';
   $('mst').textContent=`Duke Energy${t?' · '+clock(t):''}${old?' · DELAYED':''}`;
+}
+/* Duke Energy service area: HIFLD retail territories for Duke Energy Carolinas and Progress */
+const AREA_URL='https://services3.arcgis.com/OYP7N6mAJJCyH6hd/arcgis/rest/services/Electric_Retail_Service_Territories_HIFLD/FeatureServer/0/query?where='
+  +encodeURIComponent("NAME LIKE 'DUKE ENERGY CAROLINAS%' OR NAME LIKE 'DUKE ENERGY PROGRESS%'")+'&outFields=NAME&outSR=4326&maxAllowableOffset=0.005&geometryPrecision=3&f=geojson';
+let area='', dots='';
+function drawMap(){
+  if(!area){$('svg').innerHTML=baseFill+lines+dots;return;}
+  /* thick outline first, white fill on top, so overlapping territories read as one shape */
+  $('svg').innerHTML=`<defs><clipPath id="land"><path d="${GEO.main}"/></clipPath><clipPath id="duke"><path d="${area}"/></clipPath></defs>
+  <path d="${GEO.near}" fill="#c6cfdd" stroke="#fff" stroke-width="2"/><path d="${GEO.main}" fill="#c6cfdd"/>
+  <g clip-path="url(#land)"><path d="${area}" fill="none" stroke="#1974ff" stroke-width="10" stroke-linejoin="round"/><path d="${area}" fill="#fff"/></g>
+  <g clip-path="url(#duke)"><path d="${GEO.county}" fill="none" stroke="#0b2550" stroke-opacity=".18" stroke-width="1"/></g>
+  <path d="${GEO.main}" fill="none" stroke="#0b2550" stroke-opacity=".55" stroke-width="2" stroke-linejoin="round"/>${dots}
+  <g transform="translate(24,862)"><rect width="330" height="26" fill="none"/><rect y="2" width="40" height="22" fill="#fff" stroke="#1974ff" stroke-width="5"/><text x="54" y="23" font-size="28" font-weight="800" fill="#0b2550">Duke Energy service area</text></g>`;
+}
+async function loadArea(){
+  try{
+    const j=await getJSON(AREA_URL);
+    // outer rings only; wound the same way so overlaps stay filled
+    area=j.features.flatMap(f=>(f.geometry.type==='Polygon'?[f.geometry.coordinates]:f.geometry.coordinates).map(poly=>{
+      let r=poly[0]; if(r.reduce((t,[x,y],i)=>{const [u,v]=r[(i+1)%r.length];return t+x*v-u*y;},0)<0) r=r.slice().reverse();
+      return 'M'+r.map(([a,b])=>px(a,b).map(v=>v.toFixed(1)).join(',')).join('L')+'Z';})).join('');
+    drawMap();
+  }catch(e){console.warn('Service area:',e);setTimeout(loadArea,60000);}
 }
 async function load(){
   try{
@@ -93,5 +118,5 @@ async function load(){
     draw(j.features); return true;
   }catch(e){console.warn('Outages:',e);$('stamp').className='bad';$('stamp').textContent='DATA DELAYED';$('mst').textContent='Duke Energy · DELAYED';return false;}
 }
-(async()=>{await document.fonts.ready;for(;;){const ok=await load();await sleep(ok?5*60000:60000);}})();
+(async()=>{await document.fonts.ready;loadArea();for(;;){const ok=await load();await sleep(ok?5*60000:60000);}})();
 </script></body></html>
