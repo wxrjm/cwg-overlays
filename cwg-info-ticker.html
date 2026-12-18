@@ -60,7 +60,7 @@ async function poll(){
     const s = await r.json();
     speed = s.speed;
     document.documentElement.style.setProperty('--s', s.size / 178);
-    document.getElementById('r1').textContent = s.label;
+    // blue bar only: no label text
     const next = build(s), n = JSON.stringify([next, s.show_source]);
     if (n !== sig){ sig = n; list = next; trim(); }
     document.getElementById('bar').style.display = list.length || track.children.length ? 'flex' : 'none';
