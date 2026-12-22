@@ -40,7 +40,7 @@ body.dash #panel{display:flex;position:absolute;left:0;top:0;bottom:0;width:380p
 </style></head><body>
 <div id="panel">
   <b>WHAT FLOODS AT THIS LEVEL</b>
-  <input id="find" placeholder="Search river, town or county">
+  <input id="find" placeholder="Search river or town">
   <select id="filter"><option value="all">All NC and SC gauges</option><option value="flood">In flood or action stage now</option><option value="fc">Forecast to flood</option></select>
   <div id="list">Loading gauges…</div>
   <div id="tools"><button id="air" hidden>Show on air</button><button id="copy">Copy link for this gauge</button></div>
@@ -106,7 +106,7 @@ async function fetchGauge(lid){
   const ahead=f.pts.filter(p=>p.t>=Date.now()-3*36e5);
   const crest=ahead.length?ahead.reduce((m,p)=>p.v>m.v?p:m):null;
   return {name:d.name,where:[d.county,d.state?.abbreviation].filter(Boolean).join(', '),unit,now:last?last.v:null,nowT:last?.t,crest,thr,
-    imp:(d.impacts||[]).filter(i=>i.statement&&typeof i.stage==='number').sort((a,b)=>a.stage-b.stage),isFlow};
+    imp:(fl.impacts||[]).filter(i=>i.statement&&typeof i.stage==='number').sort((a,b)=>a.stage-b.stage),isFlow};
 }
 
 /* six statements around the current level and the forecast crest */
@@ -184,7 +184,7 @@ function renderList(){
   const list=gauges.filter(g=>(g.name+' '+g.county+' '+g.lid).toLowerCase().includes(q))
     .filter(g=>f==='all'||(f==='flood'?RANK[g.oc]>0:RANK[g.fc]>1))
     .sort((a,b)=>(RANK[b.oc]||0)-(RANK[a.oc]||0)||(RANK[b.fc]||0)-(RANK[a.fc]||0)||a.name.localeCompare(b.name));
-  $('list').innerHTML=list.map(g=>`<div class="g ${g.lid===current?'sel':''}" data-l="${g.lid}" style="border-color:${COL[g.oc]||(COL[g.fc]?COL[g.fc]:'#6b7fa8')}">${esc(g.name)}<i>${esc(g.county)}, ${g.st}${COL[g.fc]?' · forecast '+g.fc:''}</i></div>`).join('')||'No gauges match.';
+  $('list').innerHTML=list.map(g=>`<div class="g ${g.lid===current?'sel':''}" data-l="${g.lid}" style="border-color:${COL[g.oc]||(COL[g.fc]?COL[g.fc]:'#6b7fa8')}">${esc(g.name)}<i>${esc([g.county,g.st].filter(Boolean).join(', '))}${COL[g.fc]?' · forecast '+g.fc:''}</i></div>`).join('')||'No gauges match.';
 }
 async function loadList(){
   try{
