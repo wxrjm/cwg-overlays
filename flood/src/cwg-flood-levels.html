@@ -29,7 +29,7 @@ body.dash.narrow #panel{width:auto;right:0}
 <div id="panel">
   <b>WHAT FLOODS AT THIS LEVEL</b>
   <input id="find" placeholder="Search river or town">
-  <select id="filter"><option value="all">All NC and SC gauges</option><option value="flood">In flood or action stage now</option><option value="fc">Forecast to flood</option></select>
+  <select id="filter"><option value="now-fc">In flood or forecast to flood</option><option value="all">All NC and SC gauges</option><option value="flood">In flood or action stage now</option><option value="fc">Forecast to flood</option></select>
   <div id="list">Loading gauges…</div>
   <div id="tools"><button id="obslink">Copy Restream link</button><button id="copy">Copy this gauge only</button></div>
   <div id="note"></div>
@@ -206,9 +206,9 @@ const RANK={major:4,moderate:3,minor:2,action:1};
 function renderList(){
   const q=$('find').value.toLowerCase(), f=$('filter').value;
   const list=gauges.filter(g=>(g.name+' '+g.county+' '+g.lid).toLowerCase().includes(q))
-    .filter(g=>f==='all'||(f==='flood'?RANK[g.oc]>0:RANK[g.fc]>1))
+    .filter(g=>f==='all'||(f==='now-fc'?RANK[g.oc]>1||RANK[g.fc]>1:f==='flood'?RANK[g.oc]>0:RANK[g.fc]>1))
     .sort((a,b)=>(RANK[b.oc]||0)-(RANK[a.oc]||0)||(RANK[b.fc]||0)-(RANK[a.fc]||0)||a.name.localeCompare(b.name));
-  $('list').innerHTML=list.map(g=>`<div class="g ${g.lid===current?'sel':''}" data-l="${g.lid}" style="border-color:${COL[g.oc]||(COL[g.fc]?COL[g.fc]:'#6b7fa8')}">${esc(g.name)}<i>${esc([g.county,g.st].filter(Boolean).join(', '))}${COL[g.fc]?' · forecast '+g.fc:''}</i></div>`).join('')||'No gauges match.';
+  $('list').innerHTML=list.map(g=>`<div class="g ${g.lid===current?'sel':''}" data-l="${g.lid}" style="border-color:${COL[g.oc]||(COL[g.fc]?COL[g.fc]:'#6b7fa8')}">${esc(g.name)}<i>${esc([g.county,g.st].filter(Boolean).join(', '))}${RANK[g.oc]>1?' · '+g.oc+' flood now':''}${COL[g.fc]?' · forecast '+g.fc:''}</i></div>`).join('')||(f==='now-fc'&&!q?'No gauges are in flood or forecast to flood right now.':'No gauges match this filter.');
 }
 async function loadList(){
   try{
@@ -216,7 +216,7 @@ async function loadList(){
     gauges=j.gauges.filter(x=>/^(NC|SC)$/.test(x.state?.abbreviation)).map(x=>({lid:x.lid,name:x.name,county:x.county||'',st:x.state.abbreviation,
       oc:x.status?.observed?.floodCategory,fc:x.status?.forecast?.floodCategory}));
     renderList();
-  }catch(e){$('list').textContent='Could not load gauges. Retrying…';setTimeout(loadList,15000);}
+  }catch(e){if(!gauges.length){$('list').textContent='Could not load gauges. Retrying…';setTimeout(loadList,15000);}}
 }
 const PAGE='https://wxrjm.github.io/cwg-overlays/cwg-flood-levels.html?view=obs';
 async function copy(u){$('note').textContent=u;try{await navigator.clipboard.writeText(u);$('note').textContent='Copied: '+u;}catch(e){}}
@@ -233,7 +233,7 @@ async function copy(u){$('note').textContent=u;try{await navigator.clipboard.wri
     if(okCh(ch)){links=BROKERS.map(relay);if(DASH)setInterval(()=>links.forEach(l=>l.send()),10*60000);}
   }
   if(DASH){
-    loadList();
+    loadList();setInterval(loadList,10*60000);                 // keep flood status current
     $('find').oninput=$('filter').onchange=renderList;
     $('list').onclick=e=>{const r=e.target.closest('.g');if(!r)return;current=r.dataset.l;renderList();show(current);push();};
     $('copy').onclick=()=>current?copy(`${PAGE}&gauge=${current}`):$('note').textContent='Pick a gauge first.';
