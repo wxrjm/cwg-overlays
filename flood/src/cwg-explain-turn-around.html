@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CWG Turn Around Don't Drown</title>
+<style>/*BASE_CSS*/
+#scene{position:absolute;left:0;top:158px;width:1920px;height:720px}
+#cards{position:absolute;left:30px;right:30px;bottom:24px;display:flex;gap:24px}
+.c{flex:1;background:#fff;border-radius:18px;text-align:center;padding:8px;box-shadow:0 5px 14px rgba(11,37,80,.2);border-top:16px solid #1974ff;opacity:.3;animation:lit 12s infinite}
+.c b{display:block;font-size:84px;font-weight:800;line-height:1}.c span{font-size:38px;font-weight:700;color:#3c5075}
+.c:nth-child(2){animation-name:lit2}.c:nth-child(3){animation-name:lit3}
+@keyframes lit{0%,5%{opacity:.3}12%,94%{opacity:1}100%{opacity:.3}}
+@keyframes lit2{0%,30%{opacity:.3}37%,94%{opacity:1}100%{opacity:.3}}
+@keyframes lit3{0%,55%{opacity:.3}62%,94%{opacity:1}100%{opacity:.3}}
+#water{animation:up 12s infinite}
+@keyframes up{0%,6%{transform:translateY(0)}14%,30%{transform:translateY(-70px)}39%,55%{transform:translateY(-140px)}64%,94%{transform:translateY(-280px)}100%{transform:translateY(0)}}
+.car{animation:float 12s infinite;transform-origin:1180px 560px}
+@keyframes float{0%,36%{transform:none}55%{transform:translate(30px,-14px) rotate(-3deg)}64%,90%{transform:translate(260px,-80px) rotate(-13deg)}95%,100%{transform:none}}
+</style></head><body>
+<div id="stage">
+<header><div><h1>TURN AROUND, DON'T DROWN®</h1></div><img alt="Carolina Weather Group" src="{{LOGO}}"></header>
+<svg id="scene" viewBox="0 0 1920 720"><rect width="1920" height="720" fill="#dce6f5"/>
+<rect y="620" width="1920" height="100" fill="#4b5563"/><path d="M0 668H1920" stroke="#ffd23b" stroke-width="10" stroke-dasharray="80 60"/>
+<!-- adult -->
+<g fill="#0b2550"><circle cx="380" cy="330" r="42"/><path d="M335 385h90l14 130h-32l-8-70v175h-28V510h-10v110h-28V445l-8 70h-32Z"/></g>
+<!-- car -->
+<g class="car"><path fill="#c4121f" d="M940 560v-80q0-24 28-28l90-12 70-90q12-14 34-14h170q22 0 36 16l66 84 70 14q30 6 30 34v76Z"/>
+<path fill="#dce6f5" d="M1090 436l55-70h80v70ZM1250 366h72l55 70h-127Z"/><g fill="#111827"><circle cx="1070" cy="560" r="62"/><circle cx="1430" cy="560" r="62"/></g><g fill="#cbd5e1"><circle cx="1070" cy="560" r="26"/><circle cx="1430" cy="560" r="26"/></g></g>
+<g id="water"><path fill="#8a6a45" opacity=".82" d="M0 640q80 -22 160 0t160 0t160 0t160 0t160 0t160 0t160 0t160 0t160 0t160 0t160 0t160 0V1100H0Z"/></g>
+</svg>
+<div id="cards"><div class="c"><b>6 INCHES</b><span>of fast water can knock you down</span></div><div class="c"><b>12 INCHES</b><span>can carry away most cars</span></div><div class="c"><b>2 FEET</b><span>can carry away SUVs and trucks</span></div></div>
+</div>
+<script>/*BASE_JS*/
+addEventListener('resize',fit);fit();
+</script></body></html>

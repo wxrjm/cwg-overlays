@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CWG Flash Flood vs River Flood</title>
+<style>/*BASE_CSS*/
+.col{position:absolute;top:185px;width:920px;height:865px;background:#fff;border-radius:20px;overflow:hidden;box-shadow:0 5px 14px rgba(11,37,80,.2)}
+.col h2{font-size:80px;font-weight:800;text-align:center;color:#fff;padding:6px}
+.col svg{display:block;width:920px;height:560px}
+.facts{display:flex;justify-content:space-around;padding-top:28px;text-align:center}
+.facts b{display:block;font-size:64px;font-weight:800;line-height:1}.facts span{font-size:34px;font-weight:600;color:#3c5075}
+.rise{animation:flash 6s infinite}.slow{animation:river 12s infinite}
+@keyframes flash{0%,12%{transform:translateY(150px)}28%,85%{transform:translateY(0)}100%{transform:translateY(150px)}}
+@keyframes river{0%,10%{transform:translateY(130px)}75%,92%{transform:translateY(0)}100%{transform:translateY(130px)}}
+.drop{stroke:#1974ff;stroke-width:8;stroke-linecap:round;animation:fall .8s linear infinite}
+@keyframes fall{from{transform:translateY(-40px);opacity:0}30%{opacity:1}to{transform:translateY(90px);opacity:0}}
+.stops{animation:stops 12s infinite}@keyframes stops{0%,35%{opacity:1}45%,95%{opacity:0}100%{opacity:1}}
+</style></head><body>
+<div id="stage">
+<header><div><h1>FLASH FLOOD vs RIVER FLOOD</h1></div><img alt="Carolina Weather Group" src="{{LOGO}}"></header>
+<section class="col" style="left:28px"><h2 style="background:#c4121f">FLASH FLOOD</h2>
+<svg viewBox="0 0 920 560"><rect width="920" height="560" fill="#dce6f5"/>
+<g fill="#64748f"><ellipse cx="460" cy="70" rx="190" ry="55"/><circle cx="380" cy="60" r="55"/><circle cx="490" cy="42" r="65"/></g>
+<g><path class="drop" d="M320 150v34"/><path class="drop" d="M380 130v34" style="animation-delay:-.3s"/><path class="drop" d="M440 160v34" style="animation-delay:-.6s"/><path class="drop" d="M500 135v34" style="animation-delay:-.15s"/><path class="drop" d="M560 155v34" style="animation-delay:-.45s"/><path class="drop" d="M610 135v34" style="animation-delay:-.7s"/></g>
+<path fill="#7b8f5c" d="M0 300L300 470H620L920 300V560H0Z"/>
+<g class="rise"><path fill="#8a6a45" opacity=".9" d="M112 363q58 -24 116 0t116 0t116 0t116 0t116 0t116 0l100 0V560H112Z"/></g>
+<path fill="#7b8f5c" d="M0 300L250 520H670L920 300V560H0Z"/></svg>
+<div class="facts"><div><b>MINUTES</b><span>to a few hours</span></div><div><b>CREEKS</b><span>streets · low spots</span></div></div></section>
+<section class="col" style="right:28px"><h2 style="background:#0a3d91">RIVER FLOOD</h2>
+<svg viewBox="0 0 920 560"><rect width="920" height="560" fill="#dce6f5"/>
+<g class="stops"><g fill="#64748f"><ellipse cx="170" cy="70" rx="120" ry="40"/><circle cx="150" cy="55" r="45"/></g><path class="drop" d="M120 125v34"/><path class="drop" d="M170 135v34" style="animation-delay:-.3s"/><path class="drop" d="M220 125v34" style="animation-delay:-.6s"/></g>
+<circle cx="780" cy="90" r="55" fill="#ffc400"/>
+<path fill="#7b8f5c" d="M0 390H190L280 500H640L730 390H920V560H0Z"/>
+<g class="slow"><path fill="#2f74d0" opacity=".88" d="M0 372q58 -18 115 0t115 0t115 0t115 0t115 0t115 0t115 0t115 0V560H0Z"/></g>
+<path fill="#7b8f5c" d="M0 450H190L280 530H640L730 450H920V560H0Z"/>
+<g><rect x="770" y="320" width="100" height="72" fill="#fff" stroke="#0b2550" stroke-width="4"/><path d="M760 322L820 275L880 322Z" fill="#b4462f"/></g></svg>
+<div class="facts"><div><b>DAYS</b><span>can crest after rain ends</span></div><div><b>RIVERS</b><span>and their floodplains</span></div></div></section>
+</div>
+<script>/*BASE_JS*/
+addEventListener('resize',fit);fit();
+</script></body></html>

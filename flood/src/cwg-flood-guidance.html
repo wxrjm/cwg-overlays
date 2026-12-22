@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CWG Rain vs Flash Flood Guidance</title>
+<style>/*BASE_CSS*/
+#map{position:absolute;left:12px;top:170px;width:1320px;height:830px}
+#side{position:absolute;right:20px;top:176px;width:556px;display:flex;flex-direction:column;gap:10px}
+.row{display:flex;background:#fff;border-radius:10px;overflow:hidden;box-shadow:0 3px 8px rgba(11,37,80,.18);height:88px}
+.pct{width:160px;display:flex;align-items:center;justify-content:center;font-size:52px;font-weight:800}
+.who{padding:6px 16px;min-width:0}
+.nm{font-size:36px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.det{font-size:26px;font-weight:600;color:#3c5075;white-space:nowrap}
+#legend{position:absolute;left:36px;bottom:22px;display:flex;gap:10px;font-size:30px;font-weight:800}
+#legend span{border-radius:6px;padding:2px 16px}
+</style></head><body>
+<div id="stage">
+<header><div><h1>RAIN vs FLASH FLOOD GUIDANCE</h1><div class="sub"><b id="dur">RADAR ESTIMATE</b><span id="range">Loading…</span></div></div><img alt="Carolina Weather Group" src="{{LOGO}}"></header>
+<svg id="map" viewBox="0 0 1320 830"></svg>
+<div id="side"></div>
+<div id="legend"></div>
+<div class="stamp" id="stamp">Waiting for data…</div>
+</div>
+<script>/*BASE_JS*/
+/*GEO*/
+addEventListener('resize',fit);fit();
+const QPE='https://mapservices.weather.noaa.gov/raster/rest/services/obs/mrms_qpe/ImageServer';
+const FFG='https://mapservices.weather.noaa.gov/raster/rest/services/precip/rfc_gridded_ffg/MapServer';
+const HOURS=(Q.get('hours')||'1,3').split(',').map(Number).filter(h=>h===1||h===3);
+if(!HOURS.length) HOURS.push(1,3);
+const LAYER={1:3,3:7};                 // FFG image layers; their values are millimetres
+const MINRAIN=Math.max(.1,+Q.get('min')||.5), STEP=.07, TEST=Q.get('test')==='1';
+const LEVELS=[[100,'#c4121f','#fff','100%+'],[75,'#ef6c00','#fff','75–99%'],[50,'#ffc400','#0b2550','50–74%'],[0,'#7f93b5','#fff','UNDER 50%']];
+const level=p=>LEVELS.find(l=>p>=l[0]);
+const [LON0,LAT1,kx,ky,ox,oy]=GEO.proj;
+const px=(lon,lat)=>[ox+(lon-LON0)*kx, oy+(LAT1-lat)*ky];
+
+/* sample points that fall inside NC / SC */
+function grid(){
+  const ctx=document.createElement('canvas').getContext('2d'), land=new Path2D(GEO.main), out=[];
+  for(let lat=32.05;lat<36.6;lat+=STEP) for(let lon=-84.3;lon<-75.45;lon+=STEP)
+    if(ctx.isPointInPath(land,...px(lon,lat))) out.push([+lon.toFixed(3),+lat.toFixed(3)]);
+  return out;
+}
+const POINTS=grid();
+
+async function rainFor(h){
+  const name=`conus_QPE_0${h}H`, out=[];
+  const info=await getJSON(`${QPE}/query?where=${encodeURIComponent(`name='${name}'`)}&outFields=idp_validendtime&returnGeometry=false&f=json`);
+  const end=info.features[0].attributes.idp_validendtime;
+  for(let i=0;i<POINTS.length;i+=800){
+    const part=POINTS.slice(i,i+800);
+    const body=new URLSearchParams({f:'json',geometryType:'esriGeometryMultipoint',returnFirstValueOnly:'true',sampleCount:'1000',
+      geometry:JSON.stringify({points:part,spatialReference:{wkid:4326}}),
+      mosaicRule:JSON.stringify({mosaicMethod:'esriMosaicAttribute',sortField:'name',where:`name='${name}'`})});
+    const j=await getJSON(`${QPE}/getSamples`,{method:'POST',body});
+    for(const s of j.samples){const v=parseFloat(s.value);if(v>=MINRAIN&&v<40)out.push({lon:s.location.x,lat:s.location.y,in:v,h});}
+  }
+  return {end,pts:out};
+}
+/* heaviest first, spread out so one storm does not use every lookup */
+function thin(pts,gap,max){
+  const keep=[];
+  for(const p of pts.sort((a,b)=>b.in-a.in)){
+    if(keep.length>=max) break;
+    if(!keep.some(k=>Math.abs(k.lon-p.lon)<gap&&Math.abs(k.lat-p.lat)<gap)) keep.push(p);
+  }
+  return keep;
+}
+async function guidance(p){
+  const q=new URLSearchParams({f:'json',geometry:`${p.lon},${p.lat}`,geometryType:'esriGeometryPoint',sr:'4326',layers:`all:${LAYER[p.h]}`,
+    tolerance:'1',mapExtent:'-85,32,-75,37',imageDisplay:'1000,500,96',returnGeometry:'false'});
+  const j=await getJSON(`${FFG}/identify?${q}`);
+  const mm=parseFloat(j.results?.[0]?.attributes?.['Service Pixel Value']);
+  if(mm>0){p.ffg=mm/25.4;p.pct=Math.round(p.in/p.ffg*100);}
+}
+const places={};
+async function placeName(p){
+  const k=`${p.lat.toFixed(2)},${p.lon.toFixed(2)}`;
+  if(!places[k]){
+    try{
+      const r=(await getJSON(`https://api.weather.gov/points/${p.lat.toFixed(4)},${p.lon.toFixed(4)}`)).properties.relativeLocation;
+      const d=r.properties.distance.value/1609.34, dir=['N','NE','E','SE','S','SW','W','NW'][Math.round(r.properties.bearing.value/45)%8];
+      places[k]=(d<2?'':`${Math.round(d)} mi ${dir} of `)+`${r.properties.city}, ${r.properties.state}`;
+    }catch(e){return `${p.lat.toFixed(2)}, ${p.lon.toFixed(2)}`;}
+  }
+  return places[k];
+}
+const short=s=>s.replace(/^\d+ mi \w+ of /,'');
+
+function draw(list,note){
+  let s=`<path d="${GEO.near}" fill="#c6cfdd" stroke="#fff" stroke-width="2"/><path d="${GEO.main}" fill="#f7f9fc"/>
+   <path d="${GEO.county}" fill="none" stroke="#c9d3e2" stroke-width="1"/><path d="${GEO.main}" fill="none" stroke="#0a3d91" stroke-width="2.5"/>`;
+  for(const p of [...list].reverse()){
+    const [x,y]=px(p.lon,p.lat), [,bg]=level(p.pct);
+    s+=`<circle cx="${x}" cy="${y}" r="${p.pct>=100?17:p.pct>=50?13:8}" fill="${bg}" stroke="#fff" stroke-width="3"/>`;
+  }
+  list.slice(0,8).forEach((p,i)=>{
+    if(p.pct<50) return;
+    const [x,y]=px(p.lon,p.lat);
+    s+=`<text x="${x}" y="${y+6}" text-anchor="middle" font-size="18" font-weight="800" fill="${level(p.pct)[2]}">${i+1}</text>`;
+  });
+  if(!list.some(p=>p.pct>=50))
+    s+=`<g transform="translate(560,120)"><rect x="-500" y="-44" width="1000" height="88" rx="12" fill="#fff" stroke="#0a3d91" stroke-width="3"/><text y="16" text-anchor="middle" font-size="46" font-weight="800" fill="#0b2550">${esc(note||'NO RAIN NEAR FLASH FLOOD LEVELS')}</text></g>`;
+  $('map').innerHTML=s;
+  $('side').innerHTML=list.slice(0,8).map((p,i)=>{const [,bg,fg]=level(p.pct);
+    return `<div class="row"><div class="pct" style="background:${bg};color:${fg}">${p.pct}%</div><div class="who"><div class="nm">${i+1}. ${esc(short(p.name||''))}</div><div class="det">${p.in.toFixed(2)}" of ${p.ffg.toFixed(1)}" · ${p.h} hr</div></div></div>`;}).join('');
+}
+$('legend').innerHTML=[...LEVELS].reverse().map(([,bg,fg,t])=>`<span style="background:${bg};color:${fg}">${t}</span>`).join('');
+$('dur').textContent=HOURS.map(h=>h+'-HR').join(' & ')+' RADAR ESTIMATE';
+
+function stamp(text,bad){$('stamp').textContent=text;$('stamp').className='stamp'+(bad?' bad':'');}
+let last=0;
+async function update(){
+  if(TEST){
+    const demo=[[-80.84,35.22,2.3,2.1,'Charlotte, NC',1],[-78.64,35.78,2.1,2.5,'Raleigh, NC',1],[-82.55,35.6,2.0,3.4,'Asheville, NC',3],[-81.03,34.0,.9,3.1,'Columbia, SC',1]]
+      .map(([lon,lat,i,f,name,h])=>({lon,lat,in:i,ffg:f,pct:Math.round(i/f*100),name,h}));
+    draw(demo);$('range').textContent='TEST DATA';stamp('TEST – NOT REAL',true);return;
+  }
+  try{
+    let all=[],end=0;
+    for(const h of HOURS){const r=await rainFor(h);end=Math.max(end,r.end);all.push(...thin(r.pts,.2,45));}
+    let failed=0;
+    await pool(all,5,async p=>{try{await guidance(p);}catch(e){failed++;}});
+    if(all.length&&failed>all.length/4) throw new Error('guidance lookups failing');
+    const best=[];
+    for(const p of all.filter(p=>p.pct!=null).sort((a,b)=>b.pct-a.pct))
+      if(!best.some(k=>Math.abs(k.lon-p.lon)<.2&&Math.abs(k.lat-p.lat)<.2)) best.push(p);
+    await pool(best.slice(0,8),3,async p=>{p.name=await placeName(p);});
+    draw(best);
+    $('range').textContent=`Ending ${when(end)}`;
+    last=Date.now();
+    const old=Date.now()-end>2.5*36e5;
+    stamp(`MRMS radar + NWS RFC guidance · ${old?'DATA DELAYED':'checked '+clock(last)}`,old);
+  }catch(e){
+    console.warn(e);
+    stamp(last?`Data delayed · last update ${clock(last)}`:'Data unavailable – retrying',true);
+    if(!last||Date.now()-last>36e5){$('map').innerHTML='';$('side').innerHTML='';$('range').textContent='Data unavailable';}
+  }
+}
+(async()=>{await document.fonts.ready;for(;;){await update();await sleep(5*60000);}})();
+</script></body></html>

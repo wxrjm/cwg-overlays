@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CWG Flood Cams</title>
+<style>/*BASE_CSS*/
+#view{position:absolute;left:0;top:158px;width:1920px;height:922px;background:#0c1b3d}
+#view img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;transition:opacity .6s}
+#view img.on{opacity:1}
+#tag{position:absolute;left:40px;bottom:40px;display:none;border-radius:12px;overflow:hidden;box-shadow:0 8px 22px rgba(0,0,0,.45);font-weight:800;max-width:1840px}
+#place{background:#1974ff;color:#fff;font-size:50px;padding:6px 30px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#by{background:#0c1b3d;color:#ffd23b;font-size:32px;padding:0 24px;display:flex;align-items:center;white-space:nowrap}
+#lvl{display:none;align-items:center;font-size:36px;padding:0 24px;white-space:nowrap}
+#warn{position:absolute;left:0;right:0;top:0;display:none;background:#c4121f;color:#fff;font-weight:800;padding:8px 40px}
+#warn div{font-size:52px}#warn p{font-size:30px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#none{position:absolute;inset:0;display:none;align-items:center;justify-content:center;color:#fff;font-size:60px;font-weight:800}
+</style></head><body>
+<div id="stage">
+<header><div><h1 id="title">RIVER CAMERAS</h1><div class="sub"><b id="area">CAROLINAS</b><span id="now"></span></div></div><img alt="Carolina Weather Group" src="{{LOGO}}"></header>
+<div id="view"><img id="a" alt=""><img id="b" alt=""><div id="none">CAMERAS UNAVAILABLE</div><div id="warn"><div id="wev"></div><p id="wco"></p></div><div id="tag"><div id="lvl"></div><div id="place"></div><div id="by"></div></div></div>
+</div>
+<script>/*BASE_JS*/
+/*CAMS*/
+addEventListener('resize',fit);fit();
+const SEC=Math.max(4,+Q.get('sec')||10), TEST=Q.get('test')==='1';
+const NIMS='https://api.waterdata.usgs.gov/nims/v0/cameras', NWPS='https://api.water.noaa.gov/nwps/v1';
+const NWS='https://api.weather.gov/alerts/active?area=NC,SC&event=Flash%20Flood%20Warning,Flood%20Warning';
+const CAT={major:['MAJOR FLOOD','#cc33ff','#fff'],moderate:['MODERATE FLOOD','#ff1414','#fff'],minor:['MINOR FLOOD','#ff9900','#1a1000'],action:['ACTION STAGE','#ffff00','#1a1a00']};
+const RANK={major:4,moderate:3,minor:2,action:1};
+let river=[], warnings=[];
+const miles=(a,b)=>Math.hypot((a.lon-b.lon)*57,(a.lat-b.lat)*69);
+
+async function loadRiverCams(){
+  const all=await getJSON(NIMS);
+  const cams=all.filter(c=>/^(NC|SC)$/.test(c.stateAbrv)&&!c.hideCam&&Date.now()-Date.parse(c.newestImageDT)<6*36e5)
+    .map(c=>({name:c.camName,by:'USGS',lat:+c.lat,lon:+c.lng,taken:Date.parse(c.newestImageDT),url:`${c.smallDir}${c.camId}_newest.jpg`}));
+  try{                                             // tag cameras that sit at a gauge in flood or action stage
+    const g=(await getJSON(`${NWPS}/gauges?bbox.xmin=-84.4&bbox.ymin=31.9&bbox.xmax=-75.3&bbox.ymax=36.7&srid=EPSG_4326`)).gauges||[];
+    for(const c of cams){
+      const hit=g.filter(x=>CAT[x.status?.observed?.floodCategory]&&miles(c,{lat:x.latitude,lon:x.longitude})<.4)
+        .sort((a,b)=>RANK[b.status.observed.floodCategory]-RANK[a.status.observed.floodCategory])[0];
+      if(hit) c.cat=hit.status.observed.floodCategory;
+    }
+  }catch(e){console.warn('gauges',e);}
+  if(cams.length) river=cams.sort((a,b)=>(RANK[b.cat]||0)-(RANK[a.cat]||0)||a.name.localeCompare(b.name));
+}
+function parse(f){
+  const p=f.properties, g=f.geometry; if(!g) return null;
+  const polys=g.type==='Polygon'?[g.coordinates]:g.coordinates, ring=polys[0][0];
+  const inside=c=>polys.some(poly=>{const r=poly[0];let hit=false;for(let i=0,j=r.length-1;i<r.length;j=i++){const [a,b]=r[i],[x,y]=r[j];if((b>c.lat)!==(y>c.lat)&&c.lon<(x-a)*(c.lat-b)/(y-b)+a)hit=!hit;}return hit;});
+  const mid={lon:ring.reduce((t,c)=>t+c[0],0)/ring.length,lat:ring.reduce((t,c)=>t+c[1],0)/ring.length};
+  const flash=p.event==='Flash Flood Warning';
+  /* river cameras in or within 10 miles, then road cameras; a road camera must be within 25 miles */
+  const cams=[...river.map(c=>({...c,in:inside(c),mi:miles(c,mid)})).filter(c=>c.in||c.mi<10),
+              ...WIDE.map(c=>({...c,in:inside(c),mi:miles(c,mid)})).filter(c=>c.in||c.mi<25)]
+    .sort((a,b)=>(b.in-a.in)||(a.mi-b.mi)).slice(0,4);
+  return {id:p.id,flash,event:p.event,end:new Date(p.ends||p.expires),area:p.areaDesc,cams};
+}
+const testFeature=()=>({properties:{id:'test',event:'Flash Flood Warning',ends:new Date(Date.now()+36e5).toISOString(),areaDesc:'Wake, NC'},
+  geometry:{type:'Polygon',coordinates:[[[-78.85,35.65],[-78.45,35.65],[-78.45,35.95],[-78.85,35.95],[-78.85,35.65]]]}});
+async function poll(){
+  try{
+    const feats=TEST?[testFeature()]:(await getJSON(NWS)).features;
+    warnings=feats.filter(f=>f.properties.status!=='Test').map(parse).filter(w=>w&&w.cams.length&&w.end>new Date()).sort((a,b)=>b.flash-a.flash);
+  }catch(e){console.warn('NWS',e);}
+}
+const load=url=>new Promise((ok,no)=>{const im=new Image(),t=setTimeout(no,10000);im.onload=()=>{clearTimeout(t);ok();};im.onerror=()=>{clearTimeout(t);no();};im.src=url;});
+const fresh=u=>u+(u.includes('?')?'&':'?')+'t='+Math.floor(Date.now()/60000);
+let front='a';
+async function show(c,w){
+  const url=fresh(c.url);
+  try{await load(url);}catch(e){return false;}
+  const back=front==='a'?'b':'a'; $(back).src=url; $(back).classList.add('on'); $(front).classList.remove('on'); front=back;
+  $('none').style.display='none'; $('tag').style.display='flex';
+  $('place').textContent=c.name;
+  $('by').textContent=c.by+(c.taken?` · ${when(c.taken)}`:'')+(w?` · ${c.in?'In warning':Math.round(c.mi)+' mi away'}`:'');
+  const cat=CAT[c.cat]; $('lvl').style.display=cat?'flex':'none';
+  if(cat){$('lvl').textContent=cat[0];$('lvl').style.background=cat[1];$('lvl').style.color=cat[2];}
+  $('now').textContent=when(new Date());
+  $('title').textContent=w?'FLOOD WARNING CAM':c.cat?'FLOOD CAMS':'RIVER CAMERAS';
+  $('area').textContent=TEST?'TEST ONLY':w?'LIVE WARNING':'CAROLINAS';
+  $('warn').style.display=w?'block':'none';
+  if(w){$('wev').textContent=(TEST?'TEST ONLY · ':'')+`${w.event.toUpperCase()} · until ${clock(w.end)}`;$('wco').textContent=w.area;}
+  return true;
+}
+function blank(){$('a').classList.remove('on');$('b').classList.remove('on');for(const i of ['tag','warn'])$(i).style.display='none';$('none').style.display='flex';}
+/* rotation: warned areas and flooded gauges first; every other river camera when nothing is flooding */
+function playlist(){
+  const live=warnings.filter(w=>w.end>new Date());
+  const hot=[...live.flatMap(w=>w.cams.map(c=>[c,w])), ...river.filter(c=>c.cat&&c.cat!=='action').map(c=>[c,null])];
+  if(hot.length) return hot;
+  return river.map(c=>[c,null]);
+}
+(async()=>{
+  try{await loadRiverCams();}catch(e){console.warn('USGS',e);}
+  await poll();
+  setInterval(poll,60000); setInterval(()=>loadRiverCams().catch(e=>console.warn(e)),10*60000);
+  let i=0,misses=0;
+  for(;;){
+    const list=playlist();
+    if(!list.length){blank();await sleep(20000);await loadRiverCams().catch(()=>{});continue;}
+    const [c,w]=list[i++%list.length];
+    if(await show(c,w)){misses=0;await sleep(SEC*1000);}
+    else{if(++misses>=list.length){blank();misses=0;await sleep(20000);}await sleep(200);}
+  }
+})();
+</script></body></html>

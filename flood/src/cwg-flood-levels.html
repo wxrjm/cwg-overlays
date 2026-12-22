@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CWG What Floods at This Level</title>
+<style>/*BASE_CSS*/
+#staff{position:absolute;left:30px;top:180px;width:620px;height:870px}
+#cards{position:absolute;left:690px;right:30px;top:180px;height:852px;display:flex;flex-direction:column;justify-content:center;gap:14px}
+.card{display:flex;background:#fff;border-radius:14px;overflow:hidden;box-shadow:0 4px 10px rgba(11,37,80,.18);min-height:0}
+.lv{width:230px;flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:56px;font-weight:800;line-height:1}
+.lv small{font-size:25px;margin-top:6px;letter-spacing:.04em}
+.tx{padding:12px 24px;font-size:31px;font-weight:600;line-height:1.14;display:flex;align-items:center}
+.tx div{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.card.on{outline:7px solid #0a3d91}
+.card.next{opacity:.62}
+/* ---- dashboard ---- */
+body.dash{overflow:hidden;background:#0c1b3d}
+#panel{display:none}
+body.dash #panel{display:flex;position:absolute;left:0;top:0;bottom:0;width:380px;flex-direction:column;gap:8px;padding:12px;color:#fff;font-family:system-ui,sans-serif;font-size:14px}
+#panel input,#panel select{width:100%;padding:8px;border-radius:6px;border:0;font-size:14px}
+#list{flex:1;overflow:auto;display:flex;flex-direction:column;gap:4px}
+.g{cursor:pointer;background:#17295a;border-left:8px solid #6b7fa8;border-radius:6px;padding:6px 8px}
+.g.sel{background:#1974ff}
+.g i{display:block;font-style:normal;font-size:12px;opacity:.75}
+#tools{display:flex;gap:6px;flex-wrap:wrap}
+#tools button{flex:1;padding:10px;border:0;border-radius:6px;font-weight:700;cursor:pointer;background:#fff;color:#0a2f6e}
+#air{background:#ffc400!important}
+#note{font-size:12px;opacity:.85;word-break:break-all;user-select:all}
+</style></head><body>
+<div id="panel">
+  <b>WHAT FLOODS AT THIS LEVEL</b>
+  <input id="find" placeholder="Search river, town or county">
+  <select id="filter"><option value="all">All NC and SC gauges</option><option value="flood">In flood or action stage now</option><option value="fc">Forecast to flood</option></select>
+  <div id="list">Loading gauges…</div>
+  <div id="tools"><button id="air" hidden>Show on air</button><button id="copy">Copy link for this gauge</button></div>
+  <div id="note"></div>
+</div>
+<div id="stage">
+<header><div><h1 id="river">WHAT FLOODS AT THIS LEVEL</h1><div class="sub"><b id="tagline">RIVER GAUGE</b><span id="loc"></span></div></div><img alt="Carolina Weather Group" src="{{LOGO}}"></header>
+<svg id="staff" viewBox="0 0 620 870"></svg>
+<div id="cards"></div>
+<div class="stamp" id="stamp">Waiting for data…</div>
+</div>
+<script>/*BASE_JS*/
+const API='https://api.water.noaa.gov/nwps/v1';
+const COL={major:'#cc33ff',moderate:'#ff1414',minor:'#ff9900',action:'#ffe600',no:'#2fb457'};
+const INK={major:'#fff',moderate:'#fff',minor:'#1a1000',action:'#1a1a00',no:'#fff'};
+const THR=['action','minor','moderate','major'];
+const OBS=Q.get('view')==='obs'||(Q.has('gauge')&&Q.get('view')!=='dash'), DASH=!OBS, TEST=Q.get('gauge')==='TEST';
+let current=(Q.get('gauge')||'').toUpperCase(), server=false, gauges=[];
+if(DASH) document.body.classList.add('dash');
+function place(){
+  if(!DASH){fit();return;}
+  const w=innerWidth-380,h=innerHeight,s=Math.min(w/1920,h/1080);
+  $('stage').style.transform=`translate(${380+(w-1920*s)/2}px,${(h-1080*s)/2}px) scale(${s})`;
+}
+addEventListener('resize',place);place();
+
+const fv=v=>v==null?'—':(+v.toFixed(Math.abs(v)>=100?0:1)).toLocaleString('en-US');
+function catOf(v,thr){let c='no';for(const k of THR)if(thr[k]!=null&&v>=thr[k])c=k;return c;}
+
+async function fetchGauge(lid){
+  if(lid==='TEST') return {name:'Test River at Sample Bridge',where:'Sample County, NC',unit:'ft',now:16.4,nowT:Date.now(),crest:{v:19.2,t:Date.now()+864e5},
+    thr:{action:13,minor:15,moderate:18,major:22},imp:[[13,'Water reaches the low end of the river walk.'],[15,'Low-lying farm fields along the river begin to flood.'],[16,'Water covers the lower boat ramp and parking area.'],[18,'Several secondary roads near the river flood. Some are impassable.'],[19,'Water approaches homes on the lowest streets.'],[22,'Major flooding of homes and businesses near the river.']].map(([stage,statement])=>({stage,statement}))};
+  const [d,s]=await Promise.all([getJSON(`${API}/gauges/${lid}`),getJSON(`${API}/gauges/${lid}/stageflow`)]);
+  const O=s.observed||{},F=s.forecast||{};
+  const name=(O.data?.length?O.primaryName:F.primaryName)||'Stage';
+  const series=X=>{const k=X.secondaryName===name&&X.primaryName!==name?'secondary':'primary';
+    return {unit:(k==='primary'?X.primaryUnits:X.secondaryUnits)||'',pts:(X.data||[]).map(p=>({t:Date.parse(p.validTime),v:p[k]})).filter(p=>typeof p.v==='number'&&p.v>-900).sort((a,b)=>a.t-b.t)};};
+  const o=series(O),f=series(F), last=o.pts[o.pts.length-1];
+  const unit=o.unit||f.unit||'ft', isFlow=/flow/i.test(name), fl=d.flood||{}, thr={};
+  for(const c of THR){
+    let v=fl.categories?.[c]?.[isFlow?'flow':'stage'];
+    if(!(typeof v==='number'&&v>0)) continue;
+    if(isFlow){const a=(fl.flowUnits||'').toLowerCase(),b=unit.toLowerCase();if(a==='cfs'&&b==='kcfs')v/=1000;else if(a==='kcfs'&&b==='cfs')v*=1000;}
+    thr[c]=v;
+  }
+  const ahead=f.pts.filter(p=>p.t>=Date.now()-3*36e5);
+  const crest=ahead.length?ahead.reduce((m,p)=>p.v>m.v?p:m):null;
+  return {name:d.name,where:[d.county,d.state?.abbreviation].filter(Boolean).join(', '),unit,now:last?last.v:null,nowT:last?.t,crest,thr,
+    imp:(d.impacts||[]).filter(i=>i.statement&&typeof i.stage==='number').sort((a,b)=>a.stage-b.stage),isFlow};
+}
+
+/* six statements around the current level and the forecast crest */
+function pick(g){
+  const now=g.now??-1e9, top=Math.max(now,g.crest?g.crest.v:now);
+  const reached=g.imp.filter(i=>i.stage<=top), above=g.imp.filter(i=>i.stage>top);
+  const a=above.slice(0,reached.length>4?2:6-reached.length);
+  return [...reached.slice(-(6-a.length)),...a].reverse();
+}
+function draw(g){
+  $('river').textContent=g.name.toUpperCase();
+  $('river').style.fontSize=Math.min(76,Math.floor(3000/g.name.length))+'px';
+  $('tagline').textContent='WHAT FLOODS AT THIS LEVEL'; $('loc').textContent=g.where;
+  const nowStale=g.nowT&&Date.now()-g.nowT>12*36e5;
+  const crest=g.crest&&g.now!=null&&g.crest.v>g.now+.05?g.crest:null;
+  /* staff */
+  const vals=[g.now,crest?.v,...Object.values(g.thr)].filter(v=>v!=null);
+  let lo=Math.min(...vals),hi=Math.max(...vals); const pad=(hi-lo)*.15||1; lo=Math.max(0,lo-pad*1.6); hi+=pad;
+  const T=30,B=840,Y=v=>B-(v-lo)/(hi-lo)*(B-T);
+  const bands=[['no',lo],...THR.filter(k=>g.thr[k]!=null).map(k=>[k,g.thr[k]])];
+  let s='';
+  bands.forEach(([c,from],i)=>{const to=i+1<bands.length?bands[i+1][1]:hi; if(to<=from)return;
+    s+=`<rect x="190" y="${Y(to)}" width="180" height="${Y(from)-Y(to)}" fill="${COL[c]}" opacity=".35"/><rect x="370" y="${Y(to)}" width="22" height="${Y(from)-Y(to)}" fill="${COL[c]}"/>`;});
+  if(g.now!=null) s+=`<rect x="190" y="${Y(g.now)}" width="180" height="${B-Y(g.now)}" fill="#1974ff" opacity=".92"/>
+    <path fill="#7fb2ff" d="M190 ${Y(g.now)}q22 -12 45 0t45 0t45 0t45 0v12h-180z"><animateTransform attributeName="transform" type="translate" values="0 0;0 5;0 0" dur="2.4s" repeatCount="indefinite"/></path>`;
+  s+=`<rect x="190" y="${T}" width="202" height="${B-T}" fill="none" stroke="#0b2550" stroke-width="4" rx="6"/>`;
+  let prev=1e9;                                   // threshold labels, nudged apart
+  for(const k of THR){ if(g.thr[k]==null) continue; const y=Math.min(Y(g.thr[k]),prev-52); prev=y;
+    s+=`<line x1="190" x2="406" y1="${Y(g.thr[k])}" y2="${Y(g.thr[k])}" stroke="#0b2550" stroke-width="3"/>
+    <text x="410" y="${y+4}" font-size="30" font-weight="800" fill="#0b2550">${fv(g.thr[k])}</text><text x="410" y="${y+28}" font-size="21" font-weight="700" fill="#3c5075">${k.toUpperCase()}</text>`;}
+  const flag=(v,y,label,bg)=>`<path d="M188 ${Y(v)}L160 ${y}" stroke="${bg}" stroke-width="6"/><rect x="0" y="${y-50}" width="164" height="100" rx="10" fill="${bg}"/>
+    <text x="82" y="${y-16}" text-anchor="middle" font-size="24" font-weight="700" fill="#fff">${label}</text><text x="82" y="${y+34}" text-anchor="middle" font-size="50" font-weight="800" fill="#fff">${fv(v)}</text>`;
+  const clamp=y=>Math.max(60,Math.min(810,y));
+  let ny=g.now!=null?clamp(Y(g.now)):null, cy=crest?clamp(Y(crest.v)):null;
+  if(ny!=null&&cy!=null&&ny-cy<110){ny=Math.min(810,cy+110);cy=ny-110;}
+  if(ny!=null) s+=flag(g.now,ny,nowStale?'LAST':'NOW','#1453c4');
+  if(crest) s+=flag(crest.v,cy,'CREST '+fmt(crest.t,{weekday:'short'}).toUpperCase(),'#0b2550');
+  s+=`<text x="281" y="868" text-anchor="middle" font-size="26" font-weight="800" fill="#3c5075">${esc(g.unit.toUpperCase())}</text>`;
+  $('staff').innerHTML=s;
+  /* impact cards */
+  const list=pick(g);
+  $('cards').innerHTML=list.length?list.map(i=>{
+    const c=catOf(i.stage,g.thr);
+    const state=g.now!=null&&i.stage<=g.now?['on','NOW']:crest&&i.stage<=crest.v?['','FORECAST']:['next','NOT YET'];
+    return `<div class="card ${state[0]}" style="flex:0 1 auto"><div class="lv" style="background:${COL[c]};color:${INK[c]}">${fv(i.stage)}<small>${state[1]}</small></div><div class="tx"><div>${esc(i.statement)}</div></div></div>`;}).join('')
+    :`<div class="card"><div class="tx" style="font-size:48px;padding:50px">No NWS impact statements for this gauge.</div></div>`;
+  const bad=TEST||nowStale||g.now==null;
+  $('stamp').className='stamp'+(bad?' bad':'');
+  $('stamp').textContent=TEST?'TEST – NOT REAL':g.now==null?'No current reading':`NWS / NOAA · observed ${when(g.nowT)}`;
+}
+function clearGraphic(msg){$('staff').innerHTML='';$('cards').innerHTML='';$('river').textContent='WHAT FLOODS AT THIS LEVEL';$('loc').textContent=msg;$('stamp').textContent=msg;}
+
+let token=0, shownLid='', okAt=0;
+async function show(lid){
+  const mine=++token;
+  if(!lid){clearGraphic('Pick a river gauge');return;}
+  if(lid!==shownLid){clearGraphic('Loading…');shownLid=lid;okAt=0;}
+  try{const g=await fetchGauge(lid);if(mine!==token)return;draw(g);okAt=Date.now();}
+  catch(e){console.warn(e);if(mine!==token)return;
+    if(!okAt||Date.now()-okAt>36e5) clearGraphic('Gauge data unavailable');
+    else{$('stamp').className='stamp bad';$('stamp').textContent='Data delayed · last update '+clock(okAt);}}
+}
+
+/* ---- local server: "Show on air" changes what the OBS source displays ---- */
+async function follow(){
+  try{const j=await getJSON('current',{},1);server=true;
+    if(OBS&&!Q.has('gauge')&&j.gauge!==current){current=j.gauge;show(current);}
+  }catch(e){}
+}
+
+/* ---- dashboard ---- */
+const RANK={major:4,moderate:3,minor:2,action:1};
+function renderList(){
+  const q=$('find').value.toLowerCase(), f=$('filter').value;
+  const list=gauges.filter(g=>(g.name+' '+g.county+' '+g.lid).toLowerCase().includes(q))
+    .filter(g=>f==='all'||(f==='flood'?RANK[g.oc]>0:RANK[g.fc]>1))
+    .sort((a,b)=>(RANK[b.oc]||0)-(RANK[a.oc]||0)||(RANK[b.fc]||0)-(RANK[a.fc]||0)||a.name.localeCompare(b.name));
+  $('list').innerHTML=list.map(g=>`<div class="g ${g.lid===current?'sel':''}" data-l="${g.lid}" style="border-color:${COL[g.oc]||(COL[g.fc]?COL[g.fc]:'#6b7fa8')}">${esc(g.name)}<i>${esc(g.county)}, ${g.st}${COL[g.fc]?' · forecast '+g.fc:''}</i></div>`).join('')||'No gauges match.';
+}
+async function loadList(){
+  try{
+    const j=await getJSON(`${API}/gauges?bbox.xmin=-84.4&bbox.ymin=31.9&bbox.xmax=-75.3&bbox.ymax=36.7&srid=EPSG_4326`);
+    gauges=j.gauges.filter(x=>/^(NC|SC)$/.test(x.state?.abbreviation)).map(x=>({lid:x.lid,name:x.name,county:x.county||'',st:x.state.abbreviation,
+      oc:x.status?.observed?.floodCategory,fc:x.status?.forecast?.floodCategory}));
+    renderList();
+  }catch(e){$('list').textContent='Could not load gauges. Retrying…';setTimeout(loadList,15000);}
+}
+const link=()=>`https://wxrjm.github.io/cwg-overlays/cwg-flood-levels.html?view=obs&gauge=${current}`;
+
+(async()=>{
+  await document.fonts.ready;
+  if(location.protocol.startsWith('http')&&['127.0.0.1','localhost'].includes(location.hostname)) await follow();
+  if(DASH){
+    loadList();
+    $('find').oninput=$('filter').onchange=renderList;
+    $('list').onclick=e=>{const r=e.target.closest('.g');if(!r)return;current=r.dataset.l;$('note').textContent='';renderList();show(current);};
+    $('copy').onclick=async()=>{if(!current){$('note').textContent='Pick a gauge first.';return;}const u=link();$('note').textContent=u;try{await navigator.clipboard.writeText(u);$('note').textContent='Copied: '+u;}catch(e){}};
+    if(server){
+      $('air').hidden=false;
+      $('note').textContent='OBS browser source: '+new URL('obs',location.href).href;
+      $('air').onclick=async()=>{if(!current)return;try{await getJSON('current',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({gauge:current})},1);$('note').textContent=current+' is on air.';}catch(e){$('note').textContent='Server not responding.';}};
+    }
+  }
+  show(current);
+  if(server&&OBS) setInterval(follow,2000);
+  setInterval(()=>current&&show(current),5*60000);
+})();
+</script></body></html>
