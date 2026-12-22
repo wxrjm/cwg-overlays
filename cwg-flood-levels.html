@@ -175,9 +175,9 @@ async function show(lid){
 
 /* ---- the gauge clicked in the dashboard is what the Restream link shows ----
    Restream loads the link on its own servers, so the pick travels through a free public MQTT relay (no key),
-   on two brokers in case one is down. The private channel name is the ?ch= part of both links.
+   on three brokers in case one is down or blocked. The private channel name is the ?ch= part of both links.
    With the local server the choice goes through /current instead. */
-const BROKERS=['wss://broker.hivemq.com:8884/mqtt','wss://broker.emqx.io:8084/mqtt'];
+const BROKERS=['wss://mqtt.eclipseprojects.io/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://broker.emqx.io:8084/mqtt'];
 const okCh=c=>/^[\w-]{8,64}$/.test(c||'');
 let ch=Q.get('ch'), airAt=0, unsent=false, links=[];
 function makeChannel(){
