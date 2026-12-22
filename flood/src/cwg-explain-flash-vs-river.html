@@ -8,7 +8,7 @@
 .facts{padding:18px 20px;display:flex;flex-direction:column;gap:16px}
 .row{display:flex;align-items:center;height:104px;background:#e6ebf2;border-radius:14px;overflow:hidden}
 .row i{flex:0 0 210px;height:100%;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:34px;font-weight:800;color:#fff}
-.row b{padding-left:28px;font-size:50px;font-weight:800;line-height:1;white-space:nowrap}
+.row b{padding-left:26px;font-size:44px;font-weight:800;line-height:1;white-space:nowrap}
 .rise{animation:flash 6s infinite}.slow{animation:river 12s infinite}
 @keyframes flash{0%,12%{transform:translateY(150px)}28%,85%{transform:translateY(0)}100%{transform:translateY(150px)}}
 @keyframes river{0%,10%{transform:translateY(130px)}75%,92%{transform:translateY(0)}100%{transform:translateY(130px)}}
@@ -20,20 +20,20 @@
 <header><div><h1>FLASH FLOOD vs RIVER FLOOD</h1></div><img alt="Carolina Weather Group" src="{{LOGO}}"></header>
 <section class="col" style="left:28px"><h2 style="background:#c4121f">FLASH FLOOD</h2>
 <svg viewBox="0 0 920 560" preserveAspectRatio="xMidYMax slice"><rect width="920" height="560" fill="#dce6f5"/>
-<defs><linearGradient id="sky" gradientUnits="userSpaceOnUse" x1="0" y1="60" x2="0" y2="245"><stop offset="0" stop-color="#c3ccd9"/><stop offset=".45" stop-color="#7d8aa0"/><stop offset="1" stop-color="#333f55"/></linearGradient><filter id="fluff" x="-20%" y="-40%" width="140%" height="180%"><feTurbulence type="fractalNoise" baseFrequency=".022" numOctaves="4" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="46" xChannelSelector="R" yChannelSelector="G"/><feGaussianBlur stdDeviation="2"/></filter><filter id="soft" x="-50%" y="-80%" width="200%" height="260%"><feGaussianBlur stdDeviation="14"/></filter></defs><g transform="translate(0 62)"><g id="storm"><g filter="url(#fluff)"><circle cx="285" cy="185" r="45" fill="url(#sky)" opacity="1"/><circle cx="340" cy="160" r="62" fill="url(#sky)" opacity="1"/><circle cx="410" cy="135" r="75" fill="url(#sky)" opacity="1"/><circle cx="488" cy="122" r="82" fill="url(#sky)" opacity="1"/><circle cx="565" cy="145" r="68" fill="url(#sky)" opacity="1"/><circle cx="625" cy="172" r="55" fill="url(#sky)" opacity="1"/><circle cx="668" cy="192" r="34" fill="url(#sky)" opacity="1"/><circle cx="380" cy="185" r="60" fill="url(#sky)" opacity="1"/><circle cx="460" cy="180" r="72" fill="url(#sky)" opacity="1"/><circle cx="545" cy="185" r="60" fill="url(#sky)" opacity="1"/><circle cx="252" cy="200" r="30" fill="url(#sky)" opacity="1"/><ellipse cx="460" cy="205" rx="225" ry="32" fill="#3a465c"/></g><g filter="url(#soft)"><circle cx="400" cy="122" r="30" fill="#eef2f8" opacity=".5"/><circle cx="482" cy="104" r="36" fill="#eef2f8" opacity=".5"/><circle cx="555" cy="130" r="25" fill="#eef2f8" opacity=".5"/><circle cx="325" cy="156" r="21" fill="#eef2f8" opacity=".5"/></g></g></g>
+<image id="storm" href="{{CLOUD}}" x="190" y="97" width="540" height="280.4"/>
 <g transform="translate(0 58)"><path class="drop" d="M295 232l-8 30" style="animation-delay:-0.00s"/><path class="drop" d="M327 255l-8 30" style="animation-delay:-0.17s"/><path class="drop" d="M359 232l-8 30" style="animation-delay:-0.34s"/><path class="drop" d="M391 255l-8 30" style="animation-delay:-0.51s"/><path class="drop" d="M423 232l-8 30" style="animation-delay:-0.68s"/><path class="drop" d="M455 255l-8 30" style="animation-delay:-0.05s"/><path class="drop" d="M487 232l-8 30" style="animation-delay:-0.22s"/><path class="drop" d="M519 255l-8 30" style="animation-delay:-0.39s"/><path class="drop" d="M551 232l-8 30" style="animation-delay:-0.56s"/><path class="drop" d="M583 255l-8 30" style="animation-delay:-0.73s"/><path class="drop" d="M615 232l-8 30" style="animation-delay:-0.10s"/><path class="drop" d="M647 255l-8 30" style="animation-delay:-0.27s"/></g>
 <path fill="#7b8f5c" d="M0 300L300 470H620L920 300V560H0Z"/>
-<clipPath id="channel"><path d="M62 320H858L620 520H300Z"/></clipPath><g clip-path="url(#channel)"><g class="rise"><path fill="#8a6a45" opacity=".9" d="M0 363q58 -24 116 0t116 0t116 0t116 0t116 0t116 0t116 0t116 0V560H0Z"/></g></g>
+<clipPath id="channel"><path d="M62 320H858L620 520H300Z"/></clipPath><g clip-path="url(#channel)"><g class="rise"><path fill="#1974ff" opacity=".92" d="M0 363q58 -24 116 0t116 0t116 0t116 0t116 0t116 0t116 0t116 0V560H0Z"/></g></g>
 <path fill="#7b8f5c" d="M0 300L250 520H670L920 300V560H0Z"/></svg>
 <div class="facts"><div class="row"><i style="background:#c4121f">HOW FAST</i><b>Minutes to a few hours</b></div><div class="row"><i style="background:#c4121f">WHERE</i><b>Creeks, streets, low spots</b></div></div></section>
 <section class="col" style="right:28px"><h2 style="background:#0a3d91">RIVER FLOOD</h2>
 <svg viewBox="0 0 920 560" preserveAspectRatio="xMidYMax slice"><rect width="920" height="560" fill="#dce6f5"/>
 <g class="stops"><g transform="translate(-55 62) scale(.55)"><use href="#storm"/></g><path class="drop" d="M140 215l-8 30"/><path class="drop" d="M195 230l-8 30" style="animation-delay:-.3s"/><path class="drop" d="M250 215l-8 30" style="animation-delay:-.6s"/></g>
 <path fill="#7b8f5c" d="M0 390H190L280 500H640L730 390H920V560H0Z"/>
-<g class="slow"><path fill="#2f74d0" opacity=".88" d="M0 372q58 -18 115 0t115 0t115 0t115 0t115 0t115 0t115 0t115 0V560H0Z"/></g>
+<g class="slow"><path fill="#1974ff" opacity=".92" d="M0 372q58 -18 115 0t115 0t115 0t115 0t115 0t115 0t115 0t115 0V560H0Z"/></g>
 <path fill="#7b8f5c" d="M0 450H190L280 530H640L730 450H920V560H0Z"/>
 <g><rect x="770" y="320" width="100" height="72" fill="#fff" stroke="#0b2550" stroke-width="4"/><path d="M760 322L820 275L880 322Z" fill="#b4462f"/></g></svg>
-<div class="facts"><div class="row"><i style="background:#0a3d91">HOW FAST</i><b>Days, even after rain stops</b></div><div class="row"><i style="background:#0a3d91">WHERE</i><b>Rivers and floodplains</b></div></div></section>
+<div class="facts"><div class="row"><i style="background:#0a3d91">HOW FAST</i><b>Hours to days, even after rain stops</b></div><div class="row"><i style="background:#0a3d91">WHERE</i><b>Rivers and floodplains</b></div></div></section>
 </div>
 <script>/*BASE_JS*/
 addEventListener('resize',fit);fit();

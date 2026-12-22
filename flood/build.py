@@ -4,6 +4,7 @@
 
 Fonts, logo, basemap and camera lists are borrowed from the existing CWG overlays.
 """
+import base64
 import re
 from pathlib import Path
 
@@ -20,13 +21,14 @@ cams = dot[dot.index("const WIDE="):dot.index("const NWS=")]
 
 PAGES = ["cwg-flood-guidance", "cwg-flood-cams", "cwg-flood-levels", "cwg-explain-flash-vs-river",
          "cwg-explain-flood-alerts", "cwg-explain-turn-around"]
+cloud = "data:image/webp;base64," + base64.b64encode((SRC / "storm-cloud.webp").read_bytes()).decode()
 base_css = read(SRC / "base.css")
 base_js = read(SRC / "base.js")
 
 for name in PAGES:
     html = read(SRC / (name + ".html"))
     for key, val in (("/*BASE_CSS*/", fonts + "\n" + base_css), ("/*BASE_JS*/", base_js),
-                     ("{{LOGO}}", logo), ("/*GEO*/", "const GEO=" + geo + ";"), ("/*CAMS*/", cams)):
+                     ("{{LOGO}}", logo), ("/*GEO*/", "const GEO=" + geo + ";"), ("/*CAMS*/", cams), ("{{CLOUD}}", cloud)):
         html = html.replace(key, val)
     (ROOT / (name + ".html")).write_text(html, encoding="utf-8", newline="\n")
     print(name + ".html", len(html))
