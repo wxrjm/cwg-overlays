@@ -11,7 +11,10 @@
 @keyframes lit2{0%,30%{opacity:.3}37%,94%{opacity:1}100%{opacity:.3}}
 @keyframes lit3{0%,55%{opacity:.3}62%,94%{opacity:1}100%{opacity:.3}}
 #water{animation:up 12s infinite}
-@keyframes up{0%,6%{transform:translateY(0)}14%,30%{transform:translateY(-70px)}39%,55%{transform:translateY(-140px)}64%,94%{transform:translateY(-280px)}100%{transform:translateY(0)}}
+@keyframes up{0%,6%{transform:translateY(0)}14%,30%{transform:translateY(-65px)}39%,55%{transform:translateY(-100px)}64%,94%{transform:translateY(-170px)}100%{transform:translateY(0)}}
+/* the person is knocked over at 6 inches, carried off, and stays gone until the loop restarts */
+.person{animation:swept 12s infinite;transform-origin:380px 620px}
+@keyframes swept{0%,13%{transform:none;opacity:1}17%{transform:rotate(14deg)}23%{transform:translate(50px,0) rotate(82deg);opacity:1}31%,95%{transform:translate(330px,10px) rotate(96deg);opacity:0}96%{transform:none;opacity:0}100%{transform:none;opacity:1}}
 .car{animation:float 12s infinite;transform-origin:1180px 560px}
 @keyframes float{0%,36%{transform:none}55%{transform:translate(30px,-14px) rotate(-3deg)}64%,90%{transform:translate(260px,-80px) rotate(-13deg)}95%,100%{transform:none}}
 </style></head><body>
@@ -20,11 +23,11 @@
 <svg id="scene" viewBox="0 0 1920 720"><rect width="1920" height="720" fill="#dce6f5"/>
 <rect y="620" width="1920" height="100" fill="#4b5563"/><path d="M0 668H1920" stroke="#ffd23b" stroke-width="10" stroke-dasharray="80 60"/>
 <!-- adult -->
-<g fill="#0b2550"><circle cx="380" cy="330" r="42"/><path d="M335 385h90l14 130h-32l-8-70v175h-28V510h-10v110h-28V445l-8 70h-32Z"/></g>
+<g class="person" fill="#0b2550"><circle cx="380" cy="330" r="42"/><path d="M335 385h90l14 130h-32l-8-70v175h-28V510h-10v110h-28V445l-8 70h-32Z"/></g>
 <!-- car -->
 <g class="car"><path fill="#c4121f" d="M940 560v-80q0-24 28-28l90-12 70-90q12-14 34-14h170q22 0 36 16l66 84 70 14q30 6 30 34v76Z"/>
 <path fill="#dce6f5" d="M1090 436l55-70h80v70ZM1250 366h72l55 70h-127Z"/><g fill="#111827"><circle cx="1070" cy="560" r="62"/><circle cx="1430" cy="560" r="62"/></g><g fill="#cbd5e1"><circle cx="1070" cy="560" r="26"/><circle cx="1430" cy="560" r="26"/></g></g>
-<g id="water"><path fill="#8a6a45" opacity=".82" d="M0 640q80 -22 160 0t160 0t160 0t160 0t160 0t160 0t160 0t160 0t160 0t160 0t160 0t160 0V1100H0Z"/></g>
+<g id="water"><path fill="#1974ff" opacity=".74" stroke="#9cc8ff" stroke-width="7" d="M0 640q80 -22 160 0t160 0t160 0t160 0t160 0t160 0t160 0t160 0t160 0t160 0t160 0t160 0V1100H0Z"/></g>
 </svg>
 <div id="cards"><div class="c"><b>6 INCHES</b><span>of fast water can knock you down</span></div><div class="c"><b>12 INCHES</b><span>can carry away most cars</span></div><div class="c"><b>2 FEET</b><span>can carry away SUVs and trucks</span></div></div>
 </div>
