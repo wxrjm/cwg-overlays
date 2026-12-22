@@ -10,10 +10,9 @@
 
   Same look as the CWG Warning Dashboard, but for flooding only. Full-screen live NWS
   flood warnings for North and South Carolina as big color-coded tiles ranked by severity:
-  Flash Flood Emergency > Flash Flood Warning (considerable damage threat first) >
-  Flood Warning > Coastal Flood Warning. Each tile shows the expiration time and the
+  Flash Flood Emergency > Flash Flood Warning (considerable damage threat first). Each tile shows the expiration time and the
   counties by state. Flash Flood Warnings are bright green and show the detection,
-  damage threat and source (no severity line). Flood and Coastal Flood Warnings show
+  damage threat and source (no severity line).
   the severity and what is happening.
 
   More than 6 warnings rotate in pages. Audio plays on new alerts (see audio=0).
@@ -27,7 +26,7 @@
     page=12         seconds each page stays up when there are more than 6 warnings
     audio=0         turn the alert sounds and voice off
     bg=transparent  background color (any CSS color, e.g. bg=%23000000)
-    add=Flood Advisory,Flash Flood Watch
+    add=Flood Warning,Flash Flood Watch
                     extra alert types to include (comma separated)
 -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -93,7 +92,7 @@ const AUDIO = Q.get("audio")!=="0";
 const DEMO = Q.get("demo")!==null;
 const TZ = "America/New_York";
 const PER_PAGE = 6;
-const CORE = ["Flash Flood Warning","Flood Warning","Coastal Flood Warning"];
+const CORE = ["Flash Flood Warning"];
 const EVENTS = [...CORE, ...(Q.get("add")||"").split(",").map(s=>s.trim()).filter(Boolean)];
 const STATE_NAME = {NC:"North Carolina", SC:"South Carolina", VA:"Virginia", GA:"Georgia", TN:"Tennessee"};
 if(Q.get("bg")) document.body.style.background = Q.get("bg");
@@ -216,7 +215,7 @@ function render(){
   const board=$("board"), slice=list.slice(page*PER_PAGE,page*PER_PAGE+PER_PAGE);
   if(!list.length){
     board.style.gridTemplateColumns="1fr"; board.style.gridTemplateRows="1fr";
-    board.innerHTML=`<div class="empty"><h2>NO ACTIVE FLOOD WARNINGS</h2><p>Flash Flood &bull; Flood &bull; Coastal Flood<br>${esc(STATES.map(s=>STATE_NAME[s]||s).join(" & "))}</p></div>`;
+    board.innerHTML=`<div class="empty"><h2>NO ACTIVE FLASH FLOOD WARNINGS</h2><p>Flash Flood Warnings<br>${esc(STATES.map(s=>STATE_NAME[s]||s).join(" & "))}</p></div>`;
   } else {
     const [cols,rows,k]=layout(slice.length);
     board.style.gridTemplateColumns=`repeat(${cols},1fr)`; board.style.gridTemplateRows=`repeat(${rows},1fr)`;
@@ -342,12 +341,8 @@ function demoAlerts(){
     mk("d1","Flash Flood Warning","Charleston, SC; Dorchester, SC",70,{flashFloodDetection:["OBSERVED"],flashFloodDamageThreat:["CATASTROPHIC"]},{severity:"Extreme",description:"SOURCE...Emergency management reported.\n\nHAZARD...Life-threatening flash flooding."}),
     mk("d2","Flash Flood Warning","Wake, NC; Durham, NC; Johnston, NC",75,{flashFloodDetection:["RADAR INDICATED"],flashFloodDamageThreat:["CONSIDERABLE"]},{certainty:"Likely",description:"SOURCE...Radar and gauges."}),
     mk("d3","Flash Flood Warning","Brunswick, NC; New Hanover, NC; Pender, NC",95,{flashFloodDetection:["OBSERVED"]},{certainty:"Observed",description:"SOURCE...Law enforcement reported."}),
-    mk("d4","Flood Warning","Robeson, NC; Marlboro, SC",240,{},{certainty:"Likely",description:"* WHAT...Minor flooding is occurring and moderate flooding is forecast.\n\n* WHERE...Lumber River near Lumberton."}),
-    mk("d5","Coastal Flood Warning","Dare, NC; Hyde, NC",180,{},{certainty:"Likely",description:"* WHAT...Moderate to major coastal flooding. Tides 2 to 3 feet above normal."}),
     mk("d6","Flash Flood Warning","Greenville, SC; Spartanburg, SC",60,{flashFloodDetection:["RADAR INDICATED"]},{certainty:"Likely",description:"SOURCE...Radar indicated."}),
-    mk("d7","Flood Warning","Horry, SC; Georgetown, SC",300,{},{certainty:"Likely",description:"* WHAT...Flooding of low-lying areas along the Waccamaw River is expected."}),
     mk("d8","Flash Flood Warning","Buncombe, NC; Henderson, NC",55,{flashFloodDetection:["RADAR INDICATED"]},{certainty:"Likely",description:"SOURCE...Radar indicated."}),
-    mk("d9","Flood Warning","Pitt, NC; Craven, NC; Lenoir, NC",260,{},{certainty:"Observed",description:"* WHAT...Moderate flooding is occurring along the Neuse River."})
   ];
   const n=Math.max(1,Math.min(9,parseInt(Q.get("n"),10)||5));
   return all.slice(0,n).map(normalize);
