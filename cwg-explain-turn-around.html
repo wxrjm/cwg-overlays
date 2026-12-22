@@ -25,6 +25,7 @@ svg text{font-family:'Barlow CWG','Arial Narrow',sans-serif}
 @keyframes lit2{0%,30%{opacity:.3}37%,94%{opacity:1}100%{opacity:.3}}
 @keyframes lit3{0%,55%{opacity:.3}62%,94%{opacity:1}100%{opacity:.3}}
 #water{animation:up 12s infinite}
+.flow{animation:flow 1.4s linear infinite}@keyframes flow{to{transform:translateX(320px)}}
 @keyframes up{0%,6%{transform:translateY(0)}14%,30%{transform:translateY(-65px)}39%,55%{transform:translateY(-100px)}64%,94%{transform:translateY(-170px)}100%{transform:translateY(0)}}
 /* the person is knocked over at 6 inches, carried off, and stays gone until the loop restarts */
 .person{animation:swept 12s infinite;transform-origin:380px 620px}
@@ -41,7 +42,7 @@ svg text{font-family:'Barlow CWG','Arial Narrow',sans-serif}
 <!-- car -->
 <g class="car"><path fill="#c4121f" d="M940 560v-80q0-24 28-28l90-12 70-90q12-14 34-14h170q22 0 36 16l66 84 70 14q30 6 30 34v76Z"/>
 <path fill="#dce6f5" d="M1090 436l55-70h80v70ZM1250 366h72l55 70h-127Z"/><g fill="#111827"><circle cx="1070" cy="560" r="62"/><circle cx="1430" cy="560" r="62"/></g><g fill="#cbd5e1"><circle cx="1070" cy="560" r="26"/><circle cx="1430" cy="560" r="26"/></g></g>
-<g id="water"><path fill="#1974ff" opacity=".74" stroke="#9cc8ff" stroke-width="7" d="M0 640q80 -22 160 0t160 0t160 0t160 0t160 0t160 0t160 0t160 0t160 0t160 0t160 0t160 0V1100H0Z"/></g>
+<g id="water"><g class="flow"><path fill="#1974ff" opacity=".74" stroke="#9cc8ff" stroke-width="7" d="M-320 640q80 -22 160 0t160 0t160 0t160 0t160 0t160 0t160 0t160 0t160 0t160 0t160 0t160 0t160 0t160 0V1100H-320Z"/><g stroke="#cfe4ff" stroke-width="7" stroke-linecap="round" opacity=".6" stroke-dasharray="70 250"><path d="M-320 668H1920"/><path d="M-320 700H1920" stroke-dashoffset="150"/></g></g></g>
 </svg>
 <div id="cards"><div class="c"><b>6 INCHES</b><span>of fast water can knock you down</span></div><div class="c"><b>12 INCHES</b><span>can carry away most cars</span></div><div class="c"><b>2 FEET</b><span>can carry away SUVs and trucks</span></div></div>
 </div>
