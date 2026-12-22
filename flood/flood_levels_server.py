@@ -4,7 +4,7 @@
     Dashboard:   http://127.0.0.1:8793/
     OBS source:  http://127.0.0.1:8793/obs     (1920 x 1080, never needs changing)
 
-Click a gauge in the dashboard, press "Show on air", and the OBS source switches to it.
+Click a gauge in the dashboard and the OBS source switches to it.
 Standard library only.
 """
 import json, os, re, sys, webbrowser
