@@ -1,0 +1,25 @@
+# quiet synthetic weather bed (no samples): wind, rain, water, thunder
+import numpy as np, wave
+from scenes import V
+SR=48000
+def band(n,lo,hi,seed):
+    x=np.random.default_rng(seed).standard_normal(n); F=np.fft.rfft(x); f=np.fft.rfftfreq(n,1/SR)
+    F*=1/(1+(f/hi)**4)*(1-1/(1+(f/max(lo,1))**4)); y=np.fft.irfft(F,n); return y/y.std()
+MIX={'tornado':[(.2,1,0),(.15,.7,0),(0,.45,0),(.2,.8,0),(.2,.9,0),(0,.12,0)],'flood':[(1,.15,.5),(.1,.1,1),(.5,0,.8),(.8,.15,.7),(.8,.1,.35)],'storm':[(.5,.25,0),(.6,.3,0),(.6,.15,0),(.5,.1,0),(.6,1,0),(.5,.3,0)]}
+TH={'storm':[(0,1.4),(0,3.3),(0,5.0),(1,1.0),(1,3.6),(2,6.3),(3,1.3),(5,.9)]}
+for k in V:
+    ds=[s[1] for s in V[k]['sc']]; st=np.cumsum([0]+ds); n=int(st[-1]*SR); t=np.arange(n)/SR
+    def env(c):
+        pts=[];vals=[]
+        for i,d in enumerate(ds): pts+=[st[i]+.3,st[i+1]-.3]; vals+=[MIX[k][i][c]]*2
+        return np.interp(t,pts,vals)
+    e=V[k]['endat']+st[-2]; tail=np.interp(t,[0,.5,e,e+1.2,st[-1]-.8,st[-1]],[0,1,1,.35,.35,0]); ch=[]
+    for c in range(2):
+        gust=.65+.35*np.sin(t*1.3+c*.4)*np.sin(t*.47+1)
+        y=.020*env(0)*band(n,1500,7000,1+c)+.060*env(1)*gust*band(n,90,420,11+c)+.030*env(2)*band(n,350,1300,21+c)
+        for m,(i,o) in enumerate(TH.get(k,[])):
+            a=int((st[i]+o+.35)*SR); L=min(n-a,int(3.6*SR)); u=np.arange(L)/SR
+            y[a:a+L]+=.075*band(L,35,170,50+m)*(1-np.exp(-u*18))*np.exp(-u*1.15)*(.7+.3*np.sin(u*9+m))
+        ch.append(y*tail)
+    Y=np.tanh(np.stack(ch,1)*1.0); print(k,'peak',round(20*np.log10(abs(Y).max()),1),'dB rms',round(20*np.log10(Y.std()),1))
+    with wave.open(f'{k}.wav','wb') as w: w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR); w.writeframes((Y*32767).astype('<i2').tobytes())
