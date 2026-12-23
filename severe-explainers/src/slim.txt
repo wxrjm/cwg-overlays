@@ -1,0 +1,2 @@
+file 'seg/slimA.mp4'
+file 'seg/slimB.mp4'
