@@ -122,13 +122,13 @@ function basin(c,x,y,p,flow,a,t){ // side view of the sound. p<0 = water piled o
 const ANCH=[[-76.35,35.33],[-75.97,35.50],[-75.80,35.27],[-75.12,35.62],[-75.02,35.02],[-76.45,34.78],[-76.75,35.62],[-74.42,35.30],[-75.95,34.88]];
 function sceneStorm(c,t,second){
   const v=[-76.18,35.30,540],SH=[-76.0,35.36];mapBase(c,v,.6);
-  // the low passes from south of the islands to the northeast
-  const m=second?sm((t-.4)/5.2):0,low=[kf(m,[[0,-75.55],[.5,-74.75],[1,-74.80]]),kf(m,[[0,34.74],[.5,35.02],[1,35.83]])];
-  if(!second)low[1]-=.12*(1-sm(t/4));
+  // one continuous track: northeast, just off the coast. Scene 2 covers the first stretch, scene 4 picks up where it left off
+  const u=second?mix(.12,1,.5-.5*Math.cos(Math.PI*Math.pow(cl(t/8),.92))):.12*cl(t/10),q1=(1-u)*(1-u),q2=2*u*(1-u),q3=u*u;
+  const low=[-75.66*q1-75.02*q2-74.44*q3,34.68*q1+35.10*q2+35.86*q3];
   const [sx,sy]=pt(...low,v),wind=(x,y)=>{const a=x-sx,b=y-sy,r=Math.hypot(a,b)||1,q=.5;const wx=b/r-q*a/r,wy=-a/r-q*b/r;return Math.atan2(wy,wx);};
-  const [cx,cy]=pt(...SH,v),th=wind(cx,cy),push=second?kf(t,[[0,-1],[3.4,-.8],[7.2,1]]):-ramp(t,1.8,6.5),east=Math.cos(th);
+  const [cx,cy]=pt(...SH,v),th=wind(cx,cy),push=second?kf(t,[[0,-1],[3.6,-.8],[8,1]]):-ramp(t,1.8,6.5),east=Math.cos(th);
   // sound: water leaves the upwind side, piles up on the downwind side
-  c.save();clipSound(c,v);const L=330,str=second?kf(t,[[0,1],[3,.55],[7,1]]):ramp(t,1.6,6),ux=second?mix(Math.cos(-2.4+Math.PI*2),Math.cos(th),ramp(t,2,5)):Math.cos(th),uy=second?mix(Math.sin(-2.4+Math.PI*2)*-1,Math.sin(th),ramp(t,2,5)):Math.sin(th);
+  c.save();clipSound(c,v);const L=330,str=second?kf(t,[[0,1],[3.6,.55],[7.8,1]]):ramp(t,1.6,6),ux=second?mix(Math.cos(-2.4+Math.PI*2),Math.cos(th),ramp(t,2,6.2)):Math.cos(th),uy=second?mix(Math.sin(-2.4+Math.PI*2)*-1,Math.sin(th),ramp(t,2,6.2)):Math.sin(th);
   let g=c.createLinearGradient(cx-ux*L,cy-uy*L,cx+ux*L,cy+uy*L);g.addColorStop(0,`rgba(214,226,214,${.85*str})`);g.addColorStop(.45,`rgba(120,175,225,${.25*str})`);g.addColorStop(.62,`rgba(20,80,200,${.3*str})`);g.addColorStop(1,`rgba(4,44,150,${.95*str})`);
   const [bx,by]=pt(-77.8,36.9,v),[ex,ey]=pt(-75.0,34.0,v);c.fillStyle=g;c.fillRect(bx,by,ex-bx,ey-by);
   c.strokeStyle='rgba(255,255,255,.75)';c.lineWidth=4;c.lineCap='round';
@@ -141,11 +141,11 @@ function sceneStorm(c,t,second){
   c.restore();
   mapLand(c,v,.6);c.save();view(c,...v);c.fillStyle=css(cmix(hex('#a9bd86'),hex('#8a9b78'),.6));c.fill(WEST);c.restore();
   const wa=ramp(t,.8,1.6);
-  ANCH.forEach(([lo,la],i)=>{const [x,y]=pt(lo,la,v),d=wind(x,y),q=(t*.42+i*.37)%1,r=(q-.5)*120;if(Math.hypot(x-sx,y-sy)<230)return;arrow(c,x+Math.cos(d)*r,y+Math.sin(d)*r,d,i<3?150:112,i<3?30:23,'#ffc928',Math.sin(q*Math.PI)*.97*wa);});
+  ANCH.forEach(([lo,la],i)=>{const [x,y]=pt(lo,la,v),d=wind(x,y),q=(t*.42+i*.37)%1,r=(q-.5)*120;const near=cl((Math.hypot(x-sx,y-sy)-190)/90);if(near<=0)return;arrow(c,x+Math.cos(d)*r,y+Math.sin(d)*r,d,i<3?150:112,i<3?30:23,'#ffc928',Math.sin(q*Math.PI)*.97*wa*near);});
   lowIcon(c,sx,sy,.64,t*1.1,ramp(t,0,.7));
   if(!second){pill(c,'LOW PRESSURE',sx+190,sy,{size:42,bg:'#c4121f',al:'left',a:ramp(t,.8,1.3)*(1-ramp(t,8.8,9.3))});pill(c,'WATER LEAVES',...pt(-75.36,35.38,v),{size:42,bg:'#cbb47c',fg:'#3b2a0c',al:'left',a:ramp(t,4,4.6)});}
-  else{const a=ramp(t,6.4,7);TOWNS.forEach((_,i)=>town(c,v,i,ramp(t,5.4+i*.25,5.8+i*.25),t,'#c4121f'));}
-  const w2=second?kf(t,[[1.6,-1],[5,1]]):-ramp(t,1,1.8);
+  else{const a=ramp(t,6.4,7);TOWNS.forEach((_,i)=>town(c,v,i,ramp(t,6.2+i*.25,6.6+i*.25),t,'#c4121f'));}
+  const w2=second?kf(t,[[2.2,-1],[5.8,1]]):-ramp(t,1,1.8);
   basin(c,56,628,push,w2,ramp(t,.5,1.1),t);
 }
 
