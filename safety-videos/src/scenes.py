@@ -206,7 +206,7 @@ def T6(g,t,d):
         g.c.restore()
 # ================= FLOOD
 def F1(g,t,d):
-    g.img(sky('#1b2a40','#3f556c','#7f929a'),0,0); g.img(clouds(2600,440,'#223047',21,64,80,170,'#3c4e69'),-t*20,50)
+    deckbg(g,t,y1=815); g.img(treeline(792,14,46,'#26343a',6),0,0)
     ground(g,790,'#3d6a4a','#264535')
     for i in range(12): pine(g,i*175+40*(i%3),812,1.1+.25*(i%3),'#1e4335',4)
     house(g,1450,830,300,170,'#c8d4e4','#2c3d63')
@@ -220,11 +220,11 @@ def F1(g,t,d):
     if t>1.6 and t<5:
         for i in range(14):
             q=((t*2.4+i/14)%1); g.circ(x+260+q*190,lev-math.sin(q*3.1)*(70+i%4*26),9*(1-q)+3,'#e5d6b8',.8*(1-q))
-    rain(g,t,340,.16,a=.42)
+    rain2(g,t,340,.16,a=.4)
 FT=74; FLR=1010
 def F2(g,t,d):
-    g.img(sky('#24476b','#5d86a6','#b8cdd6'),0,0); ground(g,860,'#3d6a4a','#264535'); g.rect(0,FLR-40,W,H,'#3a3f4c'); 
-    L=lerp(0,.5,ss(t,.4,1.8)); L=lerp(L,1,ss(t,6.0,7.2)); L=lerp(L,2,ss(t,9.4,10.6)); lev=FLR-L*FT; bob=math.sin(t*3)*5
+    deckbg(g,t*.7,y1=885,flip=True); g.img(treeline(862,12,44,'#26343a',9),0,0); ground(g,860,'#3d6a4a','#264535'); g.rect(0,FLR-40,W,H,'#3a3f4c'); 
+    rain2(g,t,200,.14,a=.3); L=lerp(0,.5,ss(t,.4,1.8)); L=lerp(L,1,ss(t,6.0,7.2)); L=lerp(L,2,ss(t,9.4,10.6)); lev=FLR-L*FT; bob=math.sin(t*3)*5
     # person
     if t<6.6:
         q=t-2.7
@@ -298,7 +298,7 @@ def F3(g,t,d):
     rain(g,t,200,.1,a=.28,L=30)
 def hill(x): return 1050-ss(x,420,1500)*520+10*math.sin(x*.013)
 def F4(g,t,d):
-    g.img(sky('#1b2a40','#466079','#8ea3aa'),0,0); g.img(clouds(2600,440,'#223047',21,64,80,170,'#3c4e69'),-t*20,50)
+    deckbg(g,t,y1=840,flip=True)
     g.c.new_path(); g.c.move_to(0,H); [g.c.line_to(x,760-ss(x,200,1900)*240+22*math.sin(x*.006)) for x in range(0,W+20,20)]; g.c.line_to(W,H); g.c.close_path(); g.col('#2c5542'); g.c.fill()
     building(g,1540,hill(1700)+6,320,230)
     lev=lerp(1020,800,ss(t,.8,8.6))
@@ -314,9 +314,9 @@ def F4(g,t,d):
     for k in range(5): # floating debris
         X=(k*330+t*150)%1000-60; Y=lev+10+6*math.sin(t*3+k)
         if hill(X+80)>lev+40: g.c.save(); g.c.translate(X,Y); g.c.rotate(.12*math.sin(t*2+k)); g.rect(-46,-9,92,18,'#5b4431',1,8); g.c.restore()
-    badge(g,1700,330,60,True,pop(t,6.6)); rain(g,t,300,.16,a=.38)
+    badge(g,1700,330,60,True,pop(t,6.6)); rain2(g,t,280,.16,a=.36)
 def F5(g,t,d):
-    g.img(sky('#050912','#0c1528','#17233a'),0,0); ground(g,800,'#0f2119','#0a1511')
+    deckbg(g,t,y1=825,dim=(.46,.34,.27)); g.img(treeline(802,16,54,'#070d12',6),0,0); ground(g,800,'#0f2119','#0a1511')
     v=1-ss(t,3.6,4.9); cam=t*430 if t<3.6 else 3.6*430+sum(430*(1-ss(3.6+i*.05,3.6,4.9))*.05 for i in range(int((t-3.6)/.05)))
     for i in range(18): pine(g,i*290-cam*.5,825,1.2+.3*(i%3),'#0b1a18',4)
     g.rect(0,860,W,220,'#14171f'); x=-(cam%190)
@@ -331,7 +331,7 @@ def F5(g,t,d):
         g.c.push_group(); water(g,905,t,x0=int(lx0)-20,x1=int(lx1)+20,amp=5,sp=3,c1='#bfa070',c2='#5a4730',a=.95,flow=8); g.c.pop_group_to_source(); m=cairo.LinearGradient(cx+275,0,cx+275+620,0); m.add_color_stop_rgba(0,1,1,1,1); m.add_color_stop_rgba(.55,1,1,1,.85); m.add_color_stop_rgba(1,1,1,1,0); g.c.mask(m); g.c.restore()
     k=pop(t,4.7)
     if k>0: badge(g,1330,640,74,False,k)
-    rain(g,t,320,.22,c='#9fb6dc',a=.3)
+    rain2(g,t,300,.22,a=.24)
     g.grad(0,150,W,200,[(0,'#050912',.6),(1,'#050912',0)])
 # ================= THUNDERSTORM
 import cv2,os
@@ -342,10 +342,11 @@ def lerpf(A,t,fps=10):
     f=max(0,min(t*fps,len(A)-1.001)); i=int(f); return cv2.addWeighted(np.asarray(A[i]),1-(f-i),np.asarray(A[i+1]),f-i,0)
 def put(g,bgr,x,y,a=1):
     h,w=bgr.shape[:2]; b=np.dstack([bgr,np.full((h,w),255,'u1')]); s=cairo.ImageSurface.create_for_data(bytearray(b.tobytes()),cairo.FORMAT_ARGB32,w,h,w*4); g.img(s,x,y,a)
-def deckbg(g,t,x=0,w=W,y0=150,y1=905,a=1,crop=(0,1),flip=False):
+def deckbg(g,t,x=0,w=W,y0=150,y1=905,a=1,crop=(0,1),flip=False,dim=None):
     """3D storm ceiling, baked from cloud.c"""
     d=lerpf(baked('deck'),t); d=d[:,int(crop[0]*d.shape[1]):int(crop[1]*d.shape[1])]
     if flip: d=d[:,::-1]
+    if dim: d=cv2.multiply(np.ascontiguousarray(d),(*dim,0))
     put(g,cv2.resize(d,(int(w),int(y1-y0)),interpolation=cv2.INTER_CUBIC),x,y0,a)
 def boltr(g,x0,y0,x1,y1,seed,a=1,w=5.,fade=150):
     """branched lightning that fades in out of the cloud"""
