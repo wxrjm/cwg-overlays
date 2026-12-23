@@ -257,18 +257,17 @@ def F1(g,t,d):
     house(g,1530,830,300,170,'#c8d4e4','#2c3d63')
     g.rect(0,850,W,230,'#3a3f4c'); g.rect(0,850,W,6,'#6a7080')
     for x in range(-60,W,190): g.rect(x,935,100,9,'#f4d35e',.8)
-    TS=4.75; k=t-TS; fall=0 if k<0 else 1.22*ss(k,0,.7)+.05*math.sin(k*7)*math.exp(-k)      # the sign gets flattened
+    TS=4.75; k=t-TS; fall=0 if k<0 else .42*ss(k,0,1.1)+.03*math.sin(k*5)*math.exp(-k)      # the sign gets pushed over
     g.c.save(); g.c.translate(1240,880); g.c.rotate(fall); g.rect(-6,-240,12,215,'#8b94a4'); g.c.save(); g.c.translate(0,-230); g.c.rotate(math.pi/4); g.rect(-62,-62,124,124,AMBER,1,12); g.c.restore(); g.text('!',0,-194,100,NAVY,1,.5); g.c.restore()
     lev=lerp(1000,905,ss(t,.4,2.9)); lev=lerp(lev,806,ss(t,2.9,6.8)); f=ss(t,2.75,3.5); q=max(0,t-2.9)
-    x=lerp(-420,800,1-(1-cl(t/2.9))**1.7)+34*q+13*q*q; jolt=math.exp(-max(0,k)*3.2)*math.sin(k*19) if k>0 else 0
-    sink=lerp(50,92,ss(t,3.6,7.6)); yb=lerp(1000,lev+sink,f)+f*(24*rock(t*.93+.7))-20*abs(jolt)
-    tilt=f*(.09+.05*ss(t,4.4,7.5)+.16*rock(t))+.16*jolt; yaw=1-f*(.13+.13*math.sin(t*1.9+.6))
-    on=t<4.9 or (t<6.0 and math.sin(t*37)+math.sin(t*23)>.2)
+    x=lerp(-420,800,1-(1-cl(t/2.9))**1.7)+34*q+13*q*q; jolt=.3*math.exp(-max(0,k)*3)*math.sin(k*11) if k>0 else 0
+    sink=lerp(50,84,ss(t,3.6,7.6)); yb=lerp(1000,lev+sink,f)+f*(15*rock(t*.72+.7))-20*abs(jolt)
+    tilt=f*(.07+.04*ss(t,4.4,7.5)+.085*rock(t*.78))+.16*jolt; yaw=1-f*(.07+.07*math.sin(t*1.5+.6))
+    on=t<5.2 or 5.4<t<5.8
     wetcar(g,x,yb,620,t,tilt,yaw,'#e2492f',rot=x/47*(1-f)+t*5*f,lights=on,brake=2.3<t and on,panic=t if t>3.2 else None)
-    steam(g,x+215,yb-150,t,4.2)
     water(g,lev,t,amp=9+9*f,sp=2.2+2.6*f,c1='#a98a5c',c2='#4e3d27',a=.86,flow=16+int(16*f))
-    surge(g,x-300*yaw,x+300*yaw,lev,t,82*f)
-    burst(g,x+250,lev,t,1.55,46,3,1.25); burst(g,x+270,lev,t,2.15,40,5,1.); burst(g,x-250,lev,t,3.15,44,8,1.15); burst(g,1180,lev-10,t,TS,56,11,1.3); burst(g,x-290,lev,t,5.75,46,13,1.25); burst(g,x+240,lev,t,6.5,40,17,1.05)
+    surge(g,x-300*yaw,x+300*yaw,lev,t,52*f)
+    burst(g,x+250,lev,t,1.55,34,3,.95); burst(g,x-250,lev,t,3.15,26,8,.7); burst(g,1180,lev-10,t,TS,26,11,.75); burst(g,x-290,lev,t,6.0,24,13,.7)
     for i in range(6):
         X=(i*410+t*r_flow(i))%2300-190; g.c.save(); g.c.translate(X,lev+70+i*24+8*math.sin(t*4+i)); g.c.rotate(.2*math.sin(t*3+i)); g.rect(-52,-8,104,16,'#4a3424',.95,7); g.c.restore()
     rain2(g,t,340,.16,a=.4)
@@ -286,26 +285,24 @@ def F2(g,t,d):
     SG=[]
     if 5.4<t<10.2:                                   # sedan: lifts, slaps around, swings tail-first, drops off the edge of the road
         q=max(0,t-6.75); f=ss(q,0,.45); x=lerp(-700,800,out(t,5.5,1.2))+70*q+72*q**2.35; over=ss(x,1080,1620)
-        spin=2.75*ss(t,7.75,9.75); y=FLR-f*FT*.5+f*20*rock(t*1.15)+over*150
-        tl=f*(.05+.115*rock(t*1.1+.5))+over*.42; on=t<7.5 or (t<8.3 and math.sin(t*41)>0)
-        wetcar(g,x,y,14*FT,t,tl,1-.10*f*(1+math.sin(t*2.3)),'#e2492f',spin,rot=x/84*(1-f)+t*4*f,lights=on and spin<.3,brake=6.2<t<7.4,panic=t if t>6.9 else None)
-        hw=.5*14*FT*max(.42,abs(math.cos(spin))); SG.append((x-hw,x+hw,60*f*(1-.4*over))); steam(g,x+330*math.cos(spin),y-250,t,7.6)
-    TH=11.35; k=t-TH
+        spin=.72*ss(t,7.6,9.6); y=FLR-f*FT*.5+f*12*rock(t*.85)+over*85
+        tl=f*(.04+.065*rock(t*.85+.5))+over*.20; on=t<8.0 or 8.2<t<8.5
+        wetcar(g,x,y,14*FT,t,tl,1-.10*f*(1+math.sin(t*2.3)),'#e2492f',spin,rot=x/84*(1-f)+t*4*f,lights=on,brake=6.2<t<7.4,panic=t if t>6.9 else None)
+        hw=.5*14*FT*max(.42,abs(math.cos(spin))); SG.append((x-hw,x+hw,42*f*(1-.4*over)))
+    TH=11.0; k=t-TH
     if t>8.9:                                        # SUV: floats, a tree trunk rams it, tips nose-first off the road
-        q=max(0,t-10.15); f=ss(q,0,.6); x=lerp(-800,790,out(t,9.0,1.15))+34*q+(150*max(0,k)+62*max(0,k)**2.2 if k>0 else 0); over=ss(x,1020,1560)
-        jolt=math.exp(-max(0,k)*2.6)*math.sin(k*17) if k>0 else 0; y=FLR-f*FT*1.05+f*24*rock(t*.9)-26*abs(jolt)+over*150
-        tl=f*(.05+.10*rock(t*.95))+.17*jolt+over*.44; on=t<11.4 or (t<12.4 and math.sin(t*39)>-.1)
+        q=max(0,t-10.15); f=ss(q,0,.6); x=lerp(-800,790,out(t,9.0,1.15))+34*q+(98*max(0,k)**1.75 if k>0 else 0); over=ss(x,1020,1560)
+        y=FLR-f*FT*1.05+f*14*rock(t*.7)+over*85
+        tl=f*(.045+.06*rock(t*.75))+over*.22; on=t<11.9 or 12.1<t<12.4
         wetcar(g,x,y,15*FT,t,tl,1-.09*f*(1+math.sin(t*2.1+1)),'#1974ff',rot=x/90*(1-f)+t*3*f,suv=True,lights=on,brake=9.8<t<11.5,panic=t if t>10.4 else None)
-        SG.append((x-7.3*FT,x+7.3*FT,92*f)); steam(g,x+380,y-280,t,11.6)
+        SG.append((x-7.3*FT,x+7.3*FT,60*f))
     water(g,lev,t,amp=4+4.5*L,sp=5.5,a=.84,c1='#a98a5c',c2='#5d4a30',flow=8+12*L)
     g.grad(XE-120,lev+14,W-XE+120,H-lev,[(0,'#2b1f12',0),(.35,'#2b1f12',.55),(1,'#2b1f12',.72)],True)
     for i in range(int(9*min(L,2))): X=XE-60+(i*83+t*420)%520; g.line([(X,lev+18+i*7%60),(X+90,lev+30+i*7%60+10*math.sin(t*6+i))],5,FOAM,.45)
     for a_,b_,h in SG: surge(g,a_,b_,lev,t,h)
-    if 5.4<t<10.2: burst(g,x_at(t,0)+470,lev,t,6.15,44,3,1.2); burst(g,x_at(t,0)-420,lev,t,7.2,44,5,1.15); burst(g,x_at(t,0)+200,lev,t,8.35,46,7,1.2); burst(g,1640,lev,t,9.15,60,9,1.5)
-    if t>9: burst(g,x+430,lev,t,9.65,50,21,1.3); burst(g,x-500,lev,t,TH,70,23,1.6); burst(g,x-430,lev,t,12.2,46,25,1.2); burst(g,1690,lev,t,12.9,66,27,1.6)
-    if t>10.3:
-        X=lerp(-420,230+34*1.2,ss(t,10.3,TH)) if k<0 else x-15*FT*.5-215+30*math.exp(-k*3); logd(g,X,lev+6+9*math.sin(t*5),.05*math.sin(t*4)+(-.28*math.exp(-k*2) if k>0 else 0),1.02)
-    for i in range(int(3*L)): X=(i*517+t*560)%2300-180; g.c.save(); g.c.translate(X,lev+36+i*9+5*math.sin(t*5+i)); g.c.rotate(.2*math.sin(t*4+i)); g.rect(-40,-7,80,14,'#4a3424',.95,6); g.c.restore()
+    if 5.4<t<10.2: burst(g,x_at(t,0)+470,lev,t,6.15,30,3,.9); burst(g,x_at(t,0)-420,lev,t,7.3,24,5,.7); burst(g,1640,lev,t,9.2,30,9,.85)
+    if t>9: burst(g,x+430,lev,t,9.65,32,21,.95); burst(g,x-500,lev,t,11.2,28,23,.8); burst(g,1690,lev,t,13.0,30,27,.9)
+    for i in range(int(2*L)): X=(i*517+t*560)%2300-180; g.c.save(); g.c.translate(X,lev+36+i*9+5*math.sin(t*5+i)); g.c.rotate(.2*math.sin(t*4+i)); g.rect(-40,-7,80,14,'#4a3424',.95,6); g.c.restore()
     # ruler
     px=110; top=FLR-6*FT; g.rect(px,top-10,96,FLR-top+10,WHITE,1,8); g.rect(px,lev,96,FLR-lev,'#148a4a',1,4)
     for i in range(0,13):

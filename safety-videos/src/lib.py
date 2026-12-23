@@ -157,10 +157,8 @@ def car(g,x,y,L,color='#1974ff',rot=0,face=1,tilt=0,suv=False,lights=False,brake
         g.line([P(hx-.01,belt+.05),P(hx,hy)],.075*L,'#22335c'); g.circ(*P(hx,hy),.034*L,'#c98d62')
         c.new_path(); c.arc(hx*L-.002*L,hy*L-.004*L,.036*L,math.pi*.86,math.pi*1.93); c.close_path(); g.col('#2a1c14'); c.fill()
         if panic is not None:
-            for s_,ph in ((-1,0),(1,1.7)):
-                a_=math.sin(panic*13+ph); e=(hx+s_*.034,belt-.012-.012*a_); f=(hx+s_*(.046+.01*a_),belt-.075-.018*a_)
-                g.line([P(hx+s_*.02,belt+.03),P(*e)],.026*L,'#1c2b4d'); g.line([P(*e),P(*f)],.018*L,'#c98d62'); g.circ(*P(*f),.0135*L,'#c98d62')
-            c.new_path(); c.arc(hx*L+.017*L,hy*L+.017*L,.0085*L,0,7); g.col('#3a1712'); c.fill()
+            a_=math.sin(panic*5); e=(hx+.056,belt-.004-.004*a_); f=(hx+.066+.007*a_,belt-.050-.006*a_)
+            g.line([P(hx+.02,belt+.03),P(*e)],.026*L,'#1c2b4d'); g.line([P(*e),P(*f)],.018*L,'#c98d62'); g.circ(*P(*f),.0135*L,'#c98d62')
         if duck:
             c.new_path(); c.arc(hx*L-.006*L,hy*L+.004*L,.044*L,math.pi*.95,math.pi*1.8); g.col('#1c4fa8'); c.set_line_width(.024*L); c.stroke(); g.circ(hx*L+.03*L,hy*L-.022*L,.014*L,'#c98d62')
         c.restore()
