@@ -1,4 +1,4 @@
-"""Builds cwg-explain-nc12-overwash.html into the repo root. Created by Ricky Matthews for the Carolina Weather Group
+"""Builds cwg-explain-nc12-overwash.html (Soundside flooding) and cwg-explain-nc12-pavement.html (pavement damage) into the repo root. Created by Ricky Matthews for the Carolina Weather Group
 
     python build.py
 
@@ -21,5 +21,7 @@ for key, val in (
 ):
     assert key in html, key
     html = html.replace(key, val)
+assert "/*PAVE*/false" in html
 (ROOT / "cwg-explain-nc12-overwash.html").write_text(html, encoding="utf-8", newline="\n")
+(ROOT / "cwg-explain-nc12-pavement.html").write_text(html.replace("/*PAVE*/false", "true"), encoding="utf-8", newline="\n")
 print(len(html))
