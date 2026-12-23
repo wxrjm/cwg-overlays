@@ -91,27 +91,31 @@ function sceneMap1(c,t){
     c.fillStyle=`rgba(196,18,31,${a})`;c.strokeStyle=`rgba(255,255,255,${a})`;c.lineWidth=4;c.beginPath();c.arc(x,y,14,0,TAU);c.fill();c.stroke();
     pill(c,s,x+dx-10,y+dy,{size:36,bg:'#c4121f',a,al:'left'});});
 }
-/* Storm: arms trail clockwise going outward and the whole thing turns COUNTER-CLOCKWISE. */
-const STORM=(()=>{const c=mk();c.width=c.height=900;const x=c.getContext('2d');x.translate(450,450);
-  let g=x.createRadialGradient(0,0,20,0,0,330);g.addColorStop(0,'rgba(255,255,255,.95)');g.addColorStop(.45,'rgba(240,246,255,.75)');g.addColorStop(1,'rgba(230,240,255,0)');x.fillStyle=g;x.beginPath();x.arc(0,0,330,0,TAU);x.fill();
-  for(let i=0;i<5200;i++){const arm=i%4,u=Math.pow(rnd(i),.8),r=36+u*395,th=arm*TAU/4+Math.log(r/36)*1.75+(rnd(i+.3)+rnd(i+.7)-1)*(.75-.25*u),s=(10+rnd(i+.9)*26)*(1-u*.35),b=205+rnd(i+.5)*50;
-    x.fillStyle=`rgba(${b|0},${(b+3)|0},255,${.17*(1-u*.72)})`;x.beginPath();x.arc(Math.cos(th)*r,Math.sin(th)*r,s,0,TAU);x.fill();}
-  g=x.createRadialGradient(0,0,10,0,0,44);g.addColorStop(0,'rgba(20,50,100,1)');g.addColorStop(.6,'rgba(30,60,110,.9)');g.addColorStop(1,'rgba(200,215,235,0)');x.fillStyle=g;x.beginPath();x.arc(0,0,44,0,TAU);x.fill();return c;})();
+/* Low pressure icon, styled on the CWG hurricane icons: red two-tailed symbol, white L.
+   Tails trail clockwise going outward and the symbol turns COUNTER-CLOCKWISE; the L stays upright. */
+const LOW=(()=>{const p=new Path2D();for(const o of [0,Math.PI]){const q=[],n=48;
+    for(let i=0;i<=n;i++){const u=i/n,th=Math.PI*(1+.80*u)+o,R=100+112*Math.pow(u,1.25);q.push([Math.cos(th)*R,Math.sin(th)*R]);}
+    for(let i=n;i>=0;i--){const u=i/n,th=Math.PI*(1+.80*u)+o,R=100+112*Math.pow(u,1.25)-74*Math.pow(1-u,.75);q.push([Math.cos(th)*R,Math.sin(th)*R]);}
+    q.forEach((v,i)=>i?p.lineTo(...v):p.moveTo(...v));p.closePath();}
+  p.moveTo(100,0);p.arc(0,0,100,0,TAU);return p;})();
+function lowIcon(c,x,y,k,rot,a){if(a<=0)return;c.save();c.translate(x,y);c.scale(k,k);c.globalAlpha*=a;c.save();c.rotate(-rot);c.lineJoin='round';
+  c.shadowColor='rgba(3,14,40,.55)';c.shadowBlur=24;c.strokeStyle='#fff';c.lineWidth=18;c.stroke(LOW);c.shadowColor='transparent';c.fillStyle='#cc0000';c.fill(LOW,'nonzero');c.beginPath();c.arc(0,0,99,0,TAU);c.fill();c.restore();
+  c.fillStyle='#fff';c.font=F(800,150);c.textAlign='center';c.textBaseline='alphabetic';c.fillText('L',4,53);c.restore();}
 function sceneMap2(c,t){
   const v=[-74.95,35.22,505];mapBase(c,v,.6);
-  const [sx,sy]=pt(mix(-72.9,-73.75,sm(t/5)),mix(34.6,35.02,sm(t/5)),v);
+  const [sx,sy]=pt(mix(-72.9,-73.75,sm(t/5)),mix(34.86,35.08,sm(t/5)),v);
   c.save();view(c,...v);c.clip(OCEAN);c.setTransform(1,0,0,1,0,0);c.lineCap='round';
-  for(let i=0;i<12;i++){const p=((t*.09+i/12)%1),r=200+p*880,a=Math.sin(Math.min(1,p*1.15)*Math.PI*.95)*.75*ramp(t,.3,1.6);
-    c.strokeStyle=`rgba(205,232,255,${a})`;c.lineWidth=9;c.beginPath();c.arc(sx,sy,r,Math.PI*.93,Math.PI*1.38);c.stroke();}
+  for(let i=0;i<20;i++){const span=20*80,r=170+(t*80+i*80)%span,a=.78*ramp(r,170,300)*(1-.45*ramp(r,700,1700))*ramp(t,.2,1.2);
+    c.strokeStyle=`rgba(205,232,255,${a})`;c.lineWidth=9;c.beginPath();c.arc(sx,sy,r,0,TAU);c.stroke();}
   c.restore();mapLand(c,v,.6);drawRoad(c,v,1,.8);
   // wind: counter-clockwise flow, so NE onto the Outer Banks
   const wa=ramp(t,1.2,2);
   for(let i=0;i<9;i++){const lane=i%3,p=(t*.3+Math.floor(i/3)/3+lane*.11)%1,r=470+lane*140-p*50,th=-Math.PI*(.42+p*.56),x=sx+Math.cos(th)*r,y=sy+Math.sin(th)*r;
     if(y>TOP-40)arrow(c,x,y,th-Math.PI/2-.12,120,24,'#ffc928',Math.sin(p*Math.PI)*.95*wa);}
-  c.save();c.translate(sx,sy);c.rotate(-t*.75);c.globalAlpha=ramp(t,0,.8);c.drawImage(STORM,-300,-300,600,600);c.restore();
+  lowIcon(c,sx,sy,.92,t*1.1,ramp(t,0,.8));
   pill(c,'WIND',1010,232,{size:44,bg:'#ffc928',fg:'#0b2550',a:wa});
   pill(c,'SWELL',...pt(-74.72,34.72,v),{size:44,bg:'#cfe6ff',fg:'#0b2550',a:ramp(t,1.8,2.4)});
-  pill(c,"HURRICANE OR NOR'EASTER",sx,sy+262,{size:36,bg:'#c4121f',a:ramp(t,.8,1.4)});
+  pill(c,'LOW PRESSURE SYSTEM',sx,sy+250,{size:44,bg:'#c4121f',a:ramp(t,.8,1.4)});
   shield(c,...pt(-75.80,35.56,v),34);
 }
 
@@ -120,8 +124,8 @@ const Y0=800, DX=60, DY=-165, NZ=22, STEP=10, NX=W/STEP+1;
 const kf=(t,a)=>{let v=a[0][1];for(let i=1;i<a.length;i++){if(t>=a[i][0]){v=a[i][1];continue;}if(t>a[i-1][0])v=mix(a[i-1][1],a[i][1],sm((t-a[i-1][0])/(a[i][0]-a[i-1][0])));break;}return v;};
 function state(t){return{
   E:kf(t,[[10.2,0],[14.2,1]]), K:kf(t,[[16,0],[23,.75],[34,1],[51,.9],[56,.6]]),
-  T:kf(t,[[24.2,0],[25.6,1],[46.6,1],[48.4,.3]]), G:kf(t,[[26.4,0],[27.8,1],[46.6,1],[48.4,.55],[50.5,.5],[54.5,0]]), V:kf(t,[[28.6,0],[30.4,1],[46.6,1],[48.4,.6],[50.5,.6],[54.5,.25]]),
-  D:kf(t,[[34,0],[40.4,1]]), O:kf(t,[[41.4,0],[44.6,1],[46.4,1],[48.3,0]]), N:kf(t,[[42.6,0],[47.2,1]]), L:kf(t,[[24,0],[33,-.25],[50.8,-.35],[55.4,1]]),
+  T:kf(t,[[24.2,0],[25.6,1],[46.6,1],[48.4,.3]]), G:kf(t,[[26.4,0],[27.8,1],[46.6,1],[48.4,.55],[50.5,.5],[54.5,0]]), V:kf(t,[[9.6,0],[11,.8],[15.2,.8],[16.4,0],[28.6,0],[30.4,1],[46.6,1],[48.4,.6],[50.5,.6],[54.5,.25]]),
+  D:kf(t,[[10.6,0],[14.4,.28],[34,.28],[40.4,1]]), O:kf(t,[[41.4,0],[44.6,1],[46.4,1],[48.3,0]]), N:kf(t,[[42.6,0],[47.2,1]]), L:kf(t,[[24,0],[33,-.25],[50.8,-.35],[55.4,1]]),
   wind:kf(t,[[22,0],[23.5,-1],[50.2,-1],[51.6,1]])};}
 const TIDE=36,SURGE=52,WAVES=104;
 const lev=s=>({sea:TIDE*s.T+SURGE*s.G,run:20+(WAVES-20)*s.V});
@@ -197,7 +201,7 @@ function sceneIsland(c,t,labels=true){
     c.fillStyle='#ecd7a2';for(let i=0;i<34;i++){const r=(22+rnd(i)*46)*sm(s.N*1.6-rnd(i+9)*.6);if(r<=0)continue;const z=rnd(i+5);c.beginPath();c.ellipse(720+rnd(i+3)*170+DX*z,Y0-52+DY*z,r*1.25,r*.42,0,0,TAU);c.fill();}c.restore();};sandBlobs(1);
   // grass
   const bend=s.wind*(9+4*Math.sin(t*7))*(.3+.7*s.K)+2*Math.sin(t*2);
-  for(const f of TUFT){const h=hgt(f.x,f.z,s);if(f.d&&Math.abs(h-hgt(f.x,f.z,S0))>26)continue;if(!f.d&&s.O>.8)continue;const x=f.x+DX*f.z-DX*.5,y=Y0-h+DY*f.z;c.strokeStyle=f.d?'#7d8f45':'#4f7434';c.lineWidth=2.6;c.beginPath();
+  for(const f of TUFT){const h=hgt(f.x,f.z,s);if(f.d&&Math.abs(h-hgt(f.x,f.z,S0))>40)continue;if(!f.d&&s.O>.8)continue;const x=f.x+DX*f.z-DX*.5,y=Y0-h+DY*f.z;c.strokeStyle=f.d?'#7d8f45':'#4f7434';c.lineWidth=2.6;c.beginPath();
     for(let j=-2;j<=2;j++){c.moveTo(x+j*3,y+2);c.quadraticCurveTo(x+j*5,y-14*f.s,x+j*7+bend*f.s,y-(28-Math.abs(j)*4)*f.s);}c.stroke();}
   // water, strip by strip
   const deep=cmix(hex('#1974ff'),hex('#1c5cb4'),s.K),light=cmix(hex('#4d9bff'),hex('#4f8bd2'),s.K);
@@ -248,9 +252,9 @@ function sceneIsland(c,t,labels=true){
   if(n1>0){water(c,'SOUND',140,Y0-60,46,n1*.95);water(c,'OCEAN',1770,Y0-55,46,n1*.95);pill(c,'DUNE',1140,Y0-450,{size:36,a:n1*(1-ramp(t,10,10.5))});pill(c,'BEACH',1440,Y0-150,{size:36,a:n1*(1-ramp(t,10,10.5))});}
   shield(c,784+DX*.5,Y0-250,44,1-ramp(t,43.3,43.8));
   const er=hold(t,10.2,16,.5);
-  if(er>0){const o={E:0,D:0,N:0};c.save();c.globalAlpha=er;c.strokeStyle='#fff';c.lineWidth=5;c.setLineDash([16,12]);c.beginPath();for(let x=1262;x<=1640;x+=10)c.lineTo(x-DX*.5,Y0-hgt(x,0,o));c.stroke();c.setLineDash([]);
+  if(er>0){const o={E:0,D:0,N:0};c.save();c.globalAlpha=er;c.strokeStyle='#fff';c.lineWidth=5;c.setLineDash([16,12]);c.beginPath();for(let x=1100;x<=1640;x+=10)c.lineTo(x-DX*.5,Y0-hgt(x,0,o));c.stroke();c.setLineDash([]);
     const x0=1610-DX*.5,x1=1610-190*s.E-DX*.5;if(s.E>.15){c.fillStyle='#c4121f';c.fillRect(x1+30,Y0-7+62,x0-x1-30,14);c.beginPath();c.moveTo(x1,Y0+62);c.lineTo(x1+38,Y0+36);c.lineTo(x1+38,Y0+88);c.fill();}c.restore();
-    pill(c,'LOSING 5–12 FT A YEAR IN SPOTS',1330,Y0-420,{size:48,bg:'#c4121f',a:ramp(t,11,11.6)*er});}
+    pill(c,'WAVES ERODE THE DUNES',1510,Y0-430,{size:52,bg:'#c4121f',a:ramp(t,11,11.6)*er});}
   // stacked water-level gauge
   const ga=hold(t,24,50.4,.5);
   if(ga>0){const x=1650,parts=[['TIDE',TIDE*s.T,'#8fd0ff'],['SURGE',SURGE*s.G,'#2f86ff'],['WAVES',WAVES*cl((s.V-.02)*1.02),'#0b2f78']];let y=Y0;c.save();c.globalAlpha=ga;
@@ -274,7 +278,7 @@ function recap(c,t){
   const u=ramp(t,0,.7);sceneIsland(c,45+t*.15,false);c.save();c.globalAlpha=u;c.fillStyle='rgba(5,28,74,.74)';c.fillRect(0,TOP,W,H);c.restore();
   ['HIGH TIDE','SURGE','BIG WAVES','LOW DUNE'].forEach((n,i)=>{const a=ramp(t,.5+i*.55,1+i*.55);if(a<=0)return;const x=285+i*450,y=425+(1-a)*50;c.save();c.globalAlpha=a;c.fillStyle='#fff';c.beginPath();c.roundRect(x-172,y-132,344,350,22);c.fill();icon(c,i,x,y,t);
     c.fillStyle='#0b2550';c.font=F(800,58);c.textAlign='center';c.textBaseline='middle';c.fillText(n,x,y+166);if(i){c.fillStyle='#ffc928';c.font=F(800,110);c.fillText('+',x-225,y+38);}c.restore();});
-  const b=ramp(t,3,3.4);if(b>0){c.save();c.globalAlpha=b;c.translate(W/2,775);const k=1+.25*(1-b);c.scale(k,k);c.fillStyle='#c4121f';c.beginPath();c.roundRect(-847,-82,1694,164,22);c.fill();c.fillStyle='#fff';c.font=F(800,112);c.textAlign='center';c.textBaseline='middle';c.fillText('= OCEAN OVERWASH ON NC 12',0,8);c.restore();}
+  const b=ramp(t,3,3.4);if(b>0){c.save();c.globalAlpha=b;c.translate(W/2,775);const k=1+.25*(1-b);c.scale(k,k);c.shadowColor='rgba(0,10,35,.7)';c.shadowBlur=18;c.shadowOffsetY=5;c.fillStyle='#fff';c.font=F(800,128);c.textAlign='center';c.textBaseline='middle';c.fillText('= OCEAN OVERWASH ON NC 12',0,8);c.restore();}
   const e=ramp(t,4.6,5.1);if(e>0){c.save();c.globalAlpha=e;c.fillStyle='#fff';c.font=F(700,60);c.textAlign='center';c.textBaseline='middle';c.fillText('Long storms repeat it every high tide',W/2,930);c.restore();}
 }
 
