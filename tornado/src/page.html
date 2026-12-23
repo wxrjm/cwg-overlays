@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>How a tornado forms</title>
+<meta name="claude:search" content="Animated 16:9 broadcast explainer of tornado formation in five parts: rotating storm, wall cloud, rear-flank downdraft, funnel cloud and touchdown. A presenter steps through the parts with Next and Back buttons, the arrow keys or a clicker, or plays them all. It shows a 3D supercell over farmland with labels and airflow arrows, under a red Carolina Weather Group header.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- Created by Ricky Matthews for the Carolina Weather Group.
+     ?obs         bare 16:9 graphic for OBS or Restream, plays all five parts in a loop
+     ?obs&part=2  holds on one part (1 to 5). Arrow keys still move it in OBS's Interact window. -->
+<style>/*FONTS*/
+:root{color-scheme:light dark;--bg:light-dark(#fff,#160b10);--ink:light-dark(#0b2550,#f3f5fb);--soft:light-dark(#4b5a78,#c2c8d8);--card:light-dark(#eef1f6,#2a161d);--red:#c4121f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:600 17px/1.45 'Barlow CWG',Barlow,'Arial Narrow',sans-serif;overflow-x:clip}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#stage{position:relative;aspect-ratio:16/9;width:min(100%,calc((100vh - 96px)*16/9),1920px);margin:0 auto;background:#5b656b;overflow:hidden;cursor:pointer;touch-action:manipulation}
+#stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.obs,.obs body{height:100%;overflow:hidden;background:#2b333a}.obs main{display:none}
+.obs #stage,#stage:fullscreen{position:absolute;inset:0;margin:auto;width:min(100vw,calc(100vh*16/9));max-width:none;cursor:default}
+</style></head><body>
+<div id="stage" role="img" aria-label="Animated 3D storm showing how a tornado forms: rotating storm, wall cloud, downdraft, funnel cloud and touchdown"><canvas id="gl"></canvas><canvas id="ov"></canvas></div>
+<main>
+<style>
+main{max-width:1240px;margin:0 auto;padding:12px 16px 40px}
+#bar{display:flex;gap:8px;align-items:stretch}
+#chips{display:flex;gap:8px;flex:1;overflow-x:auto;padding:3px}
+button{font:inherit;font-weight:700;min-height:48px;padding:0 16px;border:0;border-radius:8px;background:var(--card);color:var(--ink);white-space:nowrap;cursor:pointer;flex:none}
+button:focus-visible{outline:3px solid #1974ff;outline-offset:1px}
+#chips button{flex:1 0 auto}
+button[aria-pressed=true]{background:#0a3d91;color:#fff}
+#next{background:var(--red);color:#fff;padding:0 26px}
+#more{display:flex;gap:8px;margin-top:8px}
+@media(max-width:760px){#bar{flex-wrap:wrap}#chips{order:3;flex:1 0 100%}#back,#next{flex:1;min-height:56px;font-size:20px}}
+h1{font-weight:800;font-size:clamp(32px,5vw,46px);line-height:1.05;margin:24px 0 12px}
+#notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,350px),1fr));gap:12px}
+article{background:var(--card);border-radius:10px;padding:14px 18px;cursor:pointer}
+article.on{outline:4px solid #1974ff}
+h2{font-weight:800;font-size:24px;line-height:1.1;margin:0 0 5px}p{margin:0}
+footer{margin-top:18px;color:var(--soft);font-size:15px}a{color:light-dark(#0a4fc0,#9cc4ff)}
+</style>
+<div id="bar"><button id="back">Back</button><div id="chips"></div><button id="next">Next</button></div>
+<div id="more"><button id="play">Play all</button><button id="full">Full screen</button></div>
+<h1>How a tornado forms</h1>
+<div id="notes">
+<article><h2>Rotating storm</h2><p>Winds that change with height start the air rolling. The updraft tilts that roll upright, so the whole storm turns: a supercell. Only about 20% of supercells go on to produce a tornado.</p></article>
+<article><h2>Wall cloud</h2><p>The updraft pulls in humid, rain-cooled air. It condenses at a lower height, so the cloud base drops. One that leads to a tornado is often there 10 to 20 minutes first. Many never do.</p></article>
+<article><h2>Downdraft wraps in</h2><p>The rear-flank downdraft sinks behind the updraft and curls around it, cutting a bright clear slot. It helps focus spin near the ground, often 5 to 10 minutes before a tornado.</p></article>
+<article><h2>Funnel cloud</h2><p>The updraft stretches the spinning air. It narrows and speeds up, like a skater pulling in their arms. Pressure falls inside, moisture condenses, and a funnel shows. No ground contact yet.</p></article>
+<article><h2>Touchdown</h2><p>Violent rotation at the ground makes it a tornado. Swirling dust or debris can show first, before the funnel looks like it reaches down. Research suggests the spin often builds near the ground, not from the top down.</p></article>
+</div>
+<footer>Looking northwest, storm moving to the right. Not to scale. Not every tornado follows these steps. Sources: <a href="https://www.nssl.noaa.gov/education/svrwx101/tornadoes/types/">NSSL</a>, <a href="https://www.weather.gov/spotterguide/tor_spin">NWS Spotter Guide</a>, <a href="https://repository.library.noaa.gov/view/noaa/43768/noaa_43768_DS1.pdf">NOAA radar study</a></footer>
+</main>
+<script id="fs" type="x-shader">/*GLSL*/</script>
+<script>
+{
+const $=i=>document.getElementById(i),Q=new URLSearchParams(location.search),OBS=Q.has('obs'),REC=Q.has('rec');
+if(OBS||REC)document.documentElement.classList.add('obs');
+const LOGO='{{LOGO}}',STILL=[/*STILLS*/];
+const W=1920,HH=1080,TAU=Math.PI*2,cl=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),ss=(a,b,x)=>{x=cl((x-a)/(b-a));return x*x*(3-2*x)},mix=(a,b,t)=>a+(b-a)*t;
+/* ---- the five parts ---- cam: [x,y,z, target x,y,z]. st(l): where the storm is heading l seconds into the part */
+const S=[
+ {b:'Rotating storm',c:'Warm, moist air feeds a spinning updraft',d:10,cam:[-.4,.75,-14.6,.95,2.62,0],wide:1,st:l=>[0,0,.50,0,0]},
+ {b:'Wall cloud',c:'The cloud base lowers and rotates',d:10,cam:[.30,.13,-3.65,.34,.63,0],st:l=>[ss(.8,5,l),0,.50,0,0]},
+ {b:'Downdraft',c:'Sinking air wraps in and focuses the spin',d:10,cam:[-.12,.13,-3.65,-.10,.65,0],st:l=>[1,ss(.4,5,l),.50,0,0]},
+ {b:'Funnel cloud',c:'The spin tightens and a funnel forms',d:10,red:1,cam:[.02,.12,-3.0,.05,.53,0],st:l=>[1,1,mix(.60,.17,ss(1,6.5,l)),mix(.05,.72,ss(.6,5,l)),0]},
+ {b:'Touchdown',c:'Spin on the ground makes it a tornado',d:12,red:1,cam:[.02,.12,-2.7,.05,.47,0],st:l=>[1,1,mix(.17,-.02,ss(2.6,5.4,l)),mix(.72,1,ss(3,8,l)),ss(.5,5,l)]}];
+const N=S.length;
+const target=(i,l)=>[...S[i].st(l),S[i].wide?1:0,...S[i].cam];           // wall, slot, tip, funnel, dust, wide, camera
+let s=null;                                                              // what is on screen; eases toward the target
+/* ---- WebGL storm ---- */
+function noise(n=64){                                                    // tiling 3D noise: r smooth, g billowy
+  const D=new Uint8Array(n*n*n*4),rn=(x,y,z,k)=>{const v=Math.sin(x*127.1+y*311.7+z*74.7+k*19.19)*43758.5453;return v-Math.floor(v)};
+  const V=[4,8,16].map((P,k)=>{const a=new Float32Array(P**3),f=[];for(let z=0,i=0;z<P;z++)for(let y=0;y<P;y++)for(let x=0;x<P;x++,i++){a[i]=rn(x,y,z,k);f.push([rn(x,y,z,k+7),rn(x,y,z,k+17),rn(x,y,z,k+27)])}return{P,a,f}});
+  const sm=t=>t*t*(3-2*t);let o=0;
+  for(let z=0;z<n;z++)for(let y=0;y<n;y++)for(let x=0;x<n;x++,o+=4){let r=0,g=0;
+    for(let k=0;k<3;k++){const{P,a,f}=V[k],X=x/n*P,Y=y/n*P,Z=z/n*P,i=X|0,j=Y|0,m=Z|0,u=sm(X-i),v=sm(Y-j),w=sm(Z-m),q=(a1,b,c)=>a[(c%P)*P*P+(b%P)*P+a1%P];
+      const e=(c)=>mix(mix(q(i,j,c),q(i+1,j,c),u),mix(q(i,j+1,c),q(i+1,j+1,c),u),v);r+=mix(e(m),e(m+1),w)*[.55,.3,.15][k];
+      let best=9;for(let c=-1;c<2;c++)for(let b=-1;b<2;b++)for(let d=-1;d<2;d++){const h=f[((m+c+P)%P)*P*P+((j+b+P)%P)*P+(i+d+P)%P],p=i+d+h[0]-X,t=j+b+h[1]-Y,l=m+c+h[2]-Z,e2=p*p+t*t+l*l;if(e2<best)best=e2}
+      g+=(1-Math.min(1,Math.sqrt(best)))*[.55,.3,.15][k]}
+    D[o]=cl((r-.5)*1.5+.5)*255;D[o+1]=cl((g-.48)*1.7+.5)*255;D[o+3]=255}
+  return D}
+function Storm(cv){
+  const g=cv.getContext('webgl2',{antialias:false,alpha:false,preserveDrawingBuffer:REC,powerPreference:'high-performance'});if(!g)return null;
+  const mk=(t,src)=>{const h=g.createShader(t);g.shaderSource(h,src);g.compileShader(h);if(!g.getShaderParameter(h,g.COMPILE_STATUS))throw Error(g.getShaderInfoLog(h));return h};
+  const P=g.createProgram();g.attachShader(P,mk(g.VERTEX_SHADER,'#version 300 es\nvoid main(){vec2 p=vec2(gl_VertexID&1,gl_VertexID>>1)*4.-1.;gl_Position=vec4(p,0,1);}'));g.attachShader(P,mk(g.FRAGMENT_SHADER,$('fs').textContent.trim()));g.linkProgram(P);
+  if(!g.getProgramParameter(P,g.LINK_STATUS))throw Error(g.getProgramInfoLog(P));g.useProgram(P);
+  g.bindTexture(g.TEXTURE_3D,g.createTexture());g.texImage3D(g.TEXTURE_3D,0,g.RGBA8,64,64,64,0,g.RGBA,g.UNSIGNED_BYTE,noise());
+  g.texParameteri(g.TEXTURE_3D,g.TEXTURE_MIN_FILTER,g.LINEAR);for(const k of['S','T','R'])g.texParameteri(g.TEXTURE_3D,g['TEXTURE_WRAP_'+k],g.REPEAT);
+  const U=n=>g.getUniformLocation(P,n),u={};for(const n of['res','T','wide','wall','slot','tip','fun','dust','flash','ro','cr','cu','cf','lens'])u[n]=U(n);
+  return(s,c,T)=>{g.viewport(0,0,cv.width,cv.height);g.uniform2f(u.res,cv.width,cv.height);['wall','slot','tip','fun','dust','wide'].forEach((n,i)=>g.uniform1f(u[n],s[i]));g.uniform1f(u.T,T);
+    const f=T%11,b=f<1.1?Math.exp(-f*4)*.5*ss(0,.08,f):0;g.uniform1f(u.flash,b*s[5]);
+    g.uniform3fv(u.ro,c.eye);g.uniform3fv(u.cr,c.r);g.uniform3fv(u.cu,c.u);g.uniform3fv(u.cf,c.f);g.uniform2fv(u.lens,c.lens);g.drawArrays(g.TRIANGLES,0,3)}}
+/* ---- camera and drawing helpers ---- */
+const VL=Math.tan(20*Math.PI/180);
+function pose(s){const e=s.slice(6,9),t=s.slice(9,12),nm=v=>{const l=Math.hypot(...v);return v.map(x=>x/l)},f=nm(t.map((v,k)=>v-e[k])),r=nm([f[2],0,-f[0]]),u=[f[1]*r[2]-f[2]*r[1],f[2]*r[0]-f[0]*r[2],f[0]*r[1]-f[1]*r[0]];return{eye:e,f,r,u,lens:[VL*16/9,VL]}}
+const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+const proj=(c,q)=>{const v=q.map((x,k)=>x-c.eye[k]),z=dot(v,c.f);return[960+dot(v,c.r)/z/VL*540,540-dot(v,c.u)/z/VL*540,540/z/VL]};
+let g;const F=(w,z)=>g.font=`${w} ${z}px 'Barlow CWG',Barlow,'Arial Narrow',sans-serif`,rr=(x,y,w,h,r)=>{g.beginPath();g.roundRect(x,y,w,h,r)};
+const NAVY='#0a3d91',RED='#c4121f',WARM='#ffb02e',COOL='#8ed2ff';
+function pill(x,y,t,a,col=NAVY,fg='#fff',z=46){if(a<=.01)return;g.save();g.globalAlpha=a;F(800,z);const w=g.measureText(t).width+40,h=z*1.42;g.shadowColor='rgba(3,12,30,.55)';g.shadowBlur=12;g.fillStyle=col;rr(x-w/2,y-h/2,w,h,9);g.fill();g.shadowBlur=0;g.fillStyle=fg;g.textAlign='center';g.textBaseline='middle';g.fillText(t,x,y+3);g.restore()}
+function tag(x,y,q,t,a,col){if(a<=.01)return;g.save();g.globalAlpha=a;g.strokeStyle=g.fillStyle='#fff';g.lineWidth=5;g.shadowColor='rgba(3,12,30,.7)';g.shadowBlur=8;g.beginPath();g.moveTo(x,y);g.lineTo(q[0],q[1]);g.stroke();g.beginPath();g.arc(q[0],q[1],9,0,TAU);g.fill();g.restore();pill(x,y,t,a,col)}
+function arrow(P,col,w,a){if(P.length<3)return;let L=0;for(let i=1;i<P.length;i++)L+=Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]);a*=ss(w*3,w*7,L);if(a<=.01)return;g.save();g.globalAlpha=a;g.lineCap='round';g.lineJoin='round';const[x1,y1]=P[P.length-1],[x0,y0]=P[Math.max(0,P.length-4)],an=Math.atan2(y1-y0,x1-x0);
+  for(const[c,e]of[['rgba(6,14,34,.5)',6],[col,0]]){g.strokeStyle=g.fillStyle=c;for(let i=1;i<P.length;i++){g.lineWidth=w*(.2+.8*i/P.length)+e;g.beginPath();g.moveTo(P[i-1][0],P[i-1][1]);g.lineTo(P[i][0],P[i][1]);g.stroke()}
+    const z=w*2+e;g.beginPath();g.moveTo(x1+Math.cos(an)*z*1.25,y1+Math.sin(an)*z*1.25);g.lineTo(x1+Math.cos(an+2.3)*z,y1+Math.sin(an+2.3)*z);g.lineTo(x1+Math.cos(an-2.3)*z,y1+Math.sin(an-2.3)*z);g.closePath();g.fill()}g.restore()}
+function flow(c,path,n,T,sp,len,col,w,a){if(a<=.01)return;for(let i=0;i<n;i++){const h=((T*sp+i/n)%1)*(1+len),P=[];for(let k=0;k<=16;k++){const z=h-len*(1-k/16);if(z>=0&&z<=1)P.push(proj(c,path(z)))}arrow(P,col,w,a*ss(0,.14,h)*(1-ss(1,1+len*.8,h)))}}
+function ring(c,x,y,R,T,sp,n,w,a,col='#fff'){                              // counter-clockwise from above; only the near side is drawn
+  if(a<=.01)return;for(let i=0;i<n;i++){const u=(T*sp+i/n)%1,h=-Math.PI*1.04+u*Math.PI*1.08,P=[];for(let k=0;k<=12;k++){const t=h-.95+k/12*.95;if(t>-Math.PI*1.04)P.push(proj(c,[x+R*Math.cos(t),y,R*Math.sin(t)]))}arrow(P,col,w,a*ss(0,.18,u)*(1-ss(.84,1,u)))}}
+/* ---- farm in front of the storm ---- */
+function farm(c,k){if(k<=.01)return;g.save();g.globalAlpha=k;
+  const at=(x,z,f)=>{const p=proj(c,[x,0,z]);g.save();g.translate(p[0],p[1]);g.scale(p[2]/760,p[2]/760);f();g.restore()};     // 1000 units = 1 km of the model
+  const po=(col,...q)=>{g.fillStyle=col;g.beginPath();for(let i=0;i<q.length;i+=2)g.lineTo(q[i],q[i+1]);g.closePath();g.fill()},bx=(col,x,y,w,h)=>{g.fillStyle=col;g.fillRect(x,y,w,h)};
+  const sh=w=>{g.fillStyle='rgba(12,18,10,.35)';g.beginPath();g.ellipse(6,1,w,5,0,0,TAU);g.fill()};
+  const tree=(x,h,q)=>{g.save();g.translate(x,0);bx('#33291f',-2,-h*.45,4,h*.45);for(let i=0;i<34;i++){const a=i*2.4,r=Math.sqrt(i/34)*h*.32,X=Math.cos(a)*r,Y=-h*.64+Math.sin(a)*r*.95,l=cl(.55-X/h*.9-(Y+h*.64)/h*1.1);g.fillStyle=`rgb(${28+l*42|0},${42+l*52|0},${26+l*22|0})`;g.beginPath();g.arc(X+Math.sin(wt*1.3+i+q)*.7,Y,h*.105,0,TAU);g.fill()}g.restore()};
+  at(-.74,-1.15,()=>{sh(120);tree(-112,82,1);tree(66,66,4);tree(92,78,9);
+    // barn
+    bx('#c3c6c6',-93,-74,17,74);bx('#8f9496',-83,-74,7,74);g.fillStyle='#e3e6e6';g.beginPath();g.ellipse(-84.5,-74,8.5,7,0,Math.PI,0);g.fill();
+    po('#7d2a26',-72,0,-72,-33,-62,-49,-45,-58,-28,-49,-18,-33,-18,0);po('#571d1b',-28,-49,-18,-33,-18,0,-26,0,-26,-44);po('#4b5157',-75,-31,-64,-51,-45,-61,-26,-51,-15,-31,-19,-31,-29,-47,-45,-56,-61,-47,-71,-31);bx('#e8dfd0',-56,-24,22,24);bx('#5f211e',-54,-22,18,22);g.strokeStyle='#e8dfd0';g.lineWidth=1.6;g.beginPath();g.moveTo(-54,-22);g.lineTo(-36,0);g.moveTo(-36,-22);g.lineTo(-54,0);g.stroke();
+    // house
+    bx('#d9d8d0',2,-31,46,31);bx('#a9aba8',34,-31,14,31);po('#3d454f',-2,-30,12,-52,40,-52,52,-30);po('#59636e',-2,-30,12,-52,26,-52,20,-30);bx('#7a4a3c',36,-60,6,12);bx('#ffd98a',7,-23,8,10);bx('#ffd98a',37,-23,7,10);bx('#6d3a2c',21,-20,8,20);bx('#c9c8c0',17,-23,16,3)});
+  // power line along the road
+  const X=x=>[x,-1.35+.14*x];g.strokeStyle='#241f1b';let last=null;for(let i=0;i<7;i++){const x=-1.92+i*.75,[px,z]=X(x),b=proj(c,[px,0,z]),t=proj(c,[px,.155,z]),w=t[2]*.018;g.lineWidth=Math.max(2,t[2]*.0042);g.beginPath();g.moveTo(b[0],b[1]);g.lineTo(t[0],t[1]);g.moveTo(t[0]-w,t[1]+w*.6);g.lineTo(t[0]+w,t[1]+w*.6);g.stroke();
+    if(last){g.lineWidth=1.6;for(const e of[-1,1]){g.beginPath();g.moveTo(last[0]+e*w,last[1]+w*.6);g.quadraticCurveTo((last[0]+t[0])/2+e*w,(last[1]+t[1])/2+w*1.7+Math.sin(wt*2+i)*1.5,t[0]+e*w,t[1]+w*.6);g.stroke()}}last=t}
+  g.restore()}
+let wt=0;
+function debris(c,T,a){if(a<=.01)return;g.save();for(let i=0;i<70;i++){const h=n=>{const v=Math.sin(i*91.7+n*37.3)*43758.5;return v-Math.floor(v)},cy=2.5+h(1)*3,u=((T/cy+h(2))%1),R=.08+.24*h(3)*(.6+.4*u),th=h(4)*TAU+T*(1.5+1.1*h(5)),y=.02+.30*h(6)*Math.sin(u*Math.PI),z=R*Math.sin(th);if(z>.05)continue;
+    const p=proj(c,[.05+R*Math.cos(th),y,z]),q=(2.5+5*h(7));g.save();g.translate(p[0],p[1]);g.rotate(T*(2+4*h(8))+i);g.globalAlpha=a*.9*Math.sin(u*Math.PI);g.fillStyle=['#2b221a','#473728','#6a563f','#1d1a18'][i%4];g.fillRect(-q,-q*.35,q*2,q*.7);g.restore()}g.restore()}
+/* ---- labels and arrows for each part, k = how far that part has faded in ---- */
+const pol=(R,t,y)=>[R*Math.cos(t),y,R*Math.sin(t)];
+const DRAW=[
+ (c,l,T,k)=>{const a=k*ss(1.2,2.2,l),b=k*ss(2.4,3.4,l);
+  for(let i=0;i<3;i++)flow(c,z=>[mix(6.4,.7,z),.18+.75*z*z,mix(-5.5+i*1.5,-1.2,z)],1,T+i*1.4,.24,.42,WARM,16,a);
+  for(let i=0;i<4;i++)flow(c,z=>{const t=-Math.PI*1.02+z*Math.PI*1.04;return pol(1.98,t,1.35+i*.76+z*.62)},1,T+i*1.1,.30,.50,'#fff',14,b);
+  pill(1540,850,'Warm, moist air',a,WARM,'#0b2550');tag(330,430,proj(c,[-1.55,2.7,-.9]),'Rotating updraft',b)},
+ (c,l,T,k)=>{const a=k*ss(1.2,2.2,l),b=k*ss(4.2,5.2,l);
+  for(let i=0;i<3;i++)flow(c,z=>[mix(1.95,.42,z),.16+.10*i+.36*z*z,-.25+.12*i],1,T+i*1.2,.27,.46,COOL,16,a);
+  ring(c,0,.60,.62,T,.24,3,14,b);pill(1590,800,'Rain-cooled air',a,COOL,'#0b2550');tag(330,620,proj(c,[-.38,.58,-.2]),'Wall cloud',b)},
+ (c,l,T,k)=>{const a=k*ss(1.0,2.2,l),b=k*ss(3.8,4.8,l);
+  for(let i=0;i<3;i++)flow(c,z=>pol(mix(1.42-.1*i,.46+.07*i,z),2.5+z*2.7,mix(1.36,.07,Math.pow(z,.62))),1,T+i*1.25,.22,.42,COOL,17,a);
+  flow(c,z=>[mix(1.95,.35,z),.10+.42*z*z,-.5+.4*z],2,T,.25,.46,WARM,15,a*.95);
+  pill(1560,870,'Warm inflow',a,WARM,'#0b2550');pill(330,610,'Rear-flank downdraft',a,COOL,'#0b2550');tag(330,300,proj(c,[-.80,1.2,-.6]),'Clear slot',b)},
+ (c,l,T,k,s)=>{const a=k*ss(.8,1.8,l),b=k*ss(4.2,5.2,l),y=Math.max(s[2],.12)+.06;
+  const R=mix(.50,.24,ss(1,6.5,l));ring(c,.02,.47,R,T,mix(.26,.55,ss(1,6.5,l)),2,13,a);
+  tag(1430,560,proj(c,[.085,y+.05,0]),'Funnel cloud',b,RED);
+  if(b>.01){const p=proj(c,[-.20,Math.max(s[2],0),0]),q=proj(c,[-.20,0,0]);g.save();g.globalAlpha=b;g.strokeStyle='#fff';g.lineWidth=5;g.shadowColor='rgba(3,12,30,.7)';g.shadowBlur=8;g.beginPath();g.moveTo(p[0],p[1]);g.lineTo(q[0],q[1]);g.moveTo(p[0]-16,p[1]);g.lineTo(p[0]+16,p[1]);g.moveTo(q[0]-16,q[1]);g.lineTo(q[0]+16,q[1]);g.stroke();g.restore();pill(p[0]-215,(p[1]+q[1])/2-10,'Not touching yet',b)}},
+ (c,l,T,k)=>{const a=k*ss(1.4,2.4,l),b=k*ss(5.2,6.2,l);
+  ring(c,.10,.03,.42,T,.55,2,13,a*(1-ss(7,8.5,l)));
+  tag(1450,790,proj(c,[.26,.08,-.05]),'Debris cloud',a,'#6b4a2c');tag(1430,560,proj(c,[.12,.30,0]),'Tornado',b,RED)}];
+/* ---- one frame ---- */
+const im={};let part=0,l=0,T=0,lab=S.map((_,i)=>i?0:1);
+function caption(i,a){if(a<=.01)return;g.save();g.translate((1-a)*-60,0);g.globalAlpha=a;F(800,68);const w=g.measureText(S[i].c).width;g.shadowColor='rgba(5,14,34,.5)';g.shadowBlur=16;g.shadowOffsetY=5;g.fillStyle='#fff';rr(32,936,w+190,108,16);g.fill();g.shadowColor='transparent';
+  g.fillStyle=S[i].red?RED:NAVY;rr(32,936,120,108,[16,0,0,16]);g.fill();g.textBaseline='middle';g.fillStyle='#fff';g.textAlign='center';F(800,78);g.fillText(i+1,92,994);g.textAlign='left';g.fillStyle='#0b2550';F(800,68);g.fillText(S[i].c,182,994);g.restore()}
+function frame(){
+  const q=s.slice();q[6]+=Math.sin(T*.13)*(q[5]>.5?.5:.05)*1;const c=pose(q);wt=T;
+  if(GLS)GLS(q,c,T);
+  g.setTransform(ov.width/W,0,0,ov.height/HH,0,0);g.clearRect(0,0,W,HH);
+  if(!GLS)STILL.forEach((_,i)=>{const m=im['s'+i];if(m&&lab[i]>.01){g.globalAlpha=lab[i];g.drawImage(m,0,0,W,HH);g.globalAlpha=1}});
+  if(GLS)farm(c,1-ss(.05,.5,q[5]));debris(c,T,q[4]*(1-q[5]));
+  DRAW.forEach((f,i)=>lab[i]>.01&&f(GLS?c:pose(target(i,99)),i===part?l:99,T,lab[i],s));
+  const h=g.createLinearGradient(0,0,W,0);h.addColorStop(0,'#8c0a1c');h.addColorStop(1,'#c8142b');g.fillStyle=h;g.fillRect(0,0,W,142);g.fillStyle='#ff7b86';g.fillRect(0,142,W,8);
+  F(800,84);g.fillStyle='#fff';g.textAlign='left';g.textBaseline='middle';g.fillText('HOW A TORNADO FORMS',36,76);if(im.logo)g.drawImage(im.logo,W-36-201,5,201,132);
+  lab.forEach((a,i)=>caption(i,i===part?a:0));
+  F(600,24);const t='Sources: NWS, NSSL · Not to scale',w=g.measureText(t).width;g.fillStyle='rgba(6,18,46,.72)';rr(W-w-40,1034,w+24,34,6);g.fill();g.fillStyle='#fff';g.textAlign='left';g.fillText(t,W-w-28,1052)}
+/* ---- moving between parts ---- */
+const cv=$('gl'),ov=$('ov'),st=$('stage');g=ov.getContext('2d');let GLS=null,auto=OBS&&!Q.has('part'),last=0,slow=16,lvl=1,busy=0;
+const still=!OBS&&matchMedia('(prefers-reduced-motion:reduce)').matches,LV=[.66,.5,.4,.32,.25];
+$('chips').innerHTML=S.map((q,i)=>`<button id="part-${i+1}">${i+1}. ${q.b}</button>`).join('');
+const chips=[...$('chips').children],notes=[...document.querySelectorAll('article')];
+function ui(){chips.forEach((b,i)=>b.setAttribute('aria-pressed',i===part));notes.forEach((b,i)=>b.classList.toggle('on',i===part));$('play').textContent=auto?'Stop':'Play all';$('back').disabled=false;
+  const b=chips[part],w=$('chips');w.scrollTo({left:b.offsetLeft-w.offsetLeft-(w.clientWidth-b.offsetWidth)/2,behavior:still?'auto':'smooth'})}
+function go(i,keep){part=(i+N)%N;l=0;if(!keep)auto=false;if(still){l=99;s=target(part,99);lab=lab.map((_,k)=>+(k===part));frame()}ui()}
+$('next').onclick=()=>go(part+1);$('back').onclick=()=>go(part-1);chips.forEach((b,i)=>b.onclick=()=>go(i));notes.forEach((b,i)=>b.onclick=()=>{go(i);st.scrollIntoView({behavior:still?'auto':'smooth',block:'nearest'})});
+$('play').onclick=()=>{auto=!auto;if(auto){if(l>S[part].d-2)go(part+1,true)}ui()};
+if(document.fullscreenEnabled)$('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():st.requestFullscreen().catch(()=>{});else $('full').hidden=true;
+st.onclick=e=>{const b=st.getBoundingClientRect();go(part+((e.clientX-b.left)/b.width<.33?-1:1))};
+addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key,on=e.target.tagName==='BUTTON';let d=0;
+  if(k==='ArrowRight'||k==='PageDown'||(k===' '&&!on))d=1;else if(k==='ArrowLeft'||k==='PageUp')d=-1;else if(k>='1'&&k<=String(N)){go(+k-1);return}else return;e.preventDefault();go(part+d)});
+function size(){const w=REC?W:Math.round(cl(st.clientWidth*Math.min(devicePixelRatio||1,2),640,W));if(ov.width!==w){ov.width=w;ov.height=Math.round(w*9/16)}
+  const v=Math.round((REC?+(Q.get('rec')||.5)*W:Math.max(420,w*LV[lvl]))/8)*8;if(cv.width!==v){cv.width=v;cv.height=Math.round(v*9/16)}if(still&&s)frame()}
+function tick(n){requestAnimationFrame(tick);const ms=n-last,dt=Math.min(.1,ms/1000);last=n;if(ms>500)return;
+  slow=slow*.94+ms*.06;if(++busy>50){if(slow>38&&lvl<LV.length-1){lvl++;busy=0;size()}else if(slow<18.5&&lvl>1&&busy>600){lvl--;busy=0;size()}}   // keep it smooth on slower machines
+  T+=dt;l+=dt;if(auto&&l>S[part].d)go(part+1,true);
+  const t=target(part,l),e=1-Math.exp(-dt*2.6);s=s.map((v,i)=>v+(t[i]-v)*e);lab=lab.map((v,i)=>i===part?Math.min(1,v+dt*1.6):Math.max(0,v-dt*2.6));frame()}
+const load=(k,u)=>new Promise(r=>{const m=new Image;m.onload=()=>{im[k]=m;r()};m.onerror=()=>r();m.src=u});
+(async()=>{
+  part=cl((+Q.get('part')||1)-1,0,N-1)|0;s=target(part,0);lab=S.map((_,i)=>+(i===part));
+  try{GLS=Q.has('nogl')?null:Storm(cv)}catch(e){console.error(e)}
+  await Promise.all([load('logo',LOGO),...(GLS?[]:STILL.map((u,i)=>load('s'+i,u))),...[600,700,800].map(w=>document.fonts.load(`${w} 40px 'Barlow CWG'`).catch(()=>0))]);
+  size();new ResizeObserver(size).observe(st);ui();
+  if(REC){window.shot=(i,t,only)=>{part=i;l=t;T=20+i*10+t;s=target(i,t);lab=S.map((_,k)=>+(k===i));frame();const o=document.createElement('canvas');o.width=W;o.height=HH;const x=o.getContext('2d');x.drawImage(cv,0,0,W,HH);if(!only)x.drawImage(ov,0,0,W,HH);else{g.clearRect(0,0,W,HH);const c=pose(s);farm(c,1-ss(.05,.5,s[5]));x.drawImage(ov,0,0,W,HH)}return o.toDataURL('image/jpeg',.9)};return}
+  if(still){go(part);return}
+  requestAnimationFrame(n=>{last=n;tick(n)});
+})();
+}
+</script></body></html>
