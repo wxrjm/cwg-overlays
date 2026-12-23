@@ -205,41 +205,108 @@ def T6(g,t,d):
                 q=((t*1.3+j/3)%1); g.c.new_path(); g.c.set_line_width(9*(1-q)); g.c.arc(0,-60 if i==0 else -90,190+q*90,-.5,.5); g.col(red,(1-q)*.8); g.c.stroke(); g.c.new_path(); g.c.arc(0,-60 if i==0 else -90,190+q*90,math.pi-.5,math.pi+.5); g.c.stroke()
         g.c.restore()
 # ================= FLOOD
+FOAM='#efe3c8'
+def burst(g,x,y,t,t0,n,seed,pw=1.,sp=1.):
+    """one-shot splash: a sheet of water breaking into streaks and drops"""
+    q=t-t0
+    if q<0 or q>1.2: return
+    r=random.Random(seed); fade=1-(q/1.2)**1.5
+    for i in range(int(n*2.2)):
+        an=r.gauss(0,.62)*sp; v=r.uniform(240,800)*pw*math.cos(an*.8); vx=math.sin(an)*v; vy=-math.cos(an)*v; X=x+r.uniform(-60,60)*pw+vx*q; Y=y+vy*q+1050*q*q; uy=vy+2100*q
+        if Y>y+18: continue
+        R=r.uniform(2.5,9)*(1-.45*q)*pw**.4; s=.030; col=mix(FOAM,'#b79a6c',r.random()*.65); g.line([(X-vx*s,Y-uy*s),(X,Y)],R*1.25,col,.55*fade); g.circ(X,Y,R*.85,col,.85*fade)
+    for i in range(16):                                   # foam cloud at the base
+        u=(i/15-.5)*2; g.glow(x+u*(110+190*q)*pw,y-4-(1-u*u)*78*pw*math.sin(min(q/.7,1)*math.pi),(52+30*r.random())*pw*(1-.5*q),FOAM,.62*fade)
+def surge(g,x0,x1,lev,t,h,seed=1):
+    """water piling up against the upstream side and foaming along the hull"""
+    if h<=1: return
+    r=random.Random(seed); c=g.c; P=[]
+    for i in range(25):
+        u=i/24; X=lerp(x0-230,x0+190,u); e=ss(u,0,.56)*(1-ss(u,.56,1)); P.append((X,lev+12-(h+8)*e*(1+.10*math.sin(t*13+i*.8))))
+    g.poly(P,'#a98a5c',.94); g.line(P,7,FOAM,.85)
+    for i in range(34):
+        q=(t*r.uniform(1.3,2.6)+r.random())%1; X=x0+r.uniform(-50,60)-q*r.uniform(-20,70); g.circ(X,lev-h*r.uniform(.35,.95)-math.sin(q*math.pi)*h*.7,r.uniform(3,11)*(1-q*.6),FOAM,.8*(1-q))
+    for i in range(40):
+        u=(r.random()+t*r.uniform(.35,.8))%1; X=lerp(x0-10,x1+120,u); g.ell(X,lev+4+5*math.sin(t*9+i)+r.uniform(-3,9),r.uniform(10,34),r.uniform(3,8),FOAM,.62*(1-.5*u))
+    for i in range(5): X=x1+30+i*52+14*math.sin(t*5+i); c.new_path(); c.set_line_width(5); c.save(); c.translate(X,lev+16+i*5); c.scale(1,.32); c.arc(0,0,44+8*i,-1.9,1.9); c.restore(); g.col(FOAM,.55-.09*i); c.stroke()
+def steam(g,x,y,t,t0,seed=4):
+    if t<t0: return
+    for i in range(12):
+        q=((t-t0)*.75+i/12)%1
+        if (t-t0)*.75+i/12-1<-.999+i/12 and (t-t0)<.3: continue
+        g.circ(x+30*math.sin(i*2.1+t)+q*70,y-q*210,20+q*58,'#dfe6ec',.26*(1-q)*cl((t-t0)*2))
+def logd(g,x,y,rot,s=1.):
+    c=g.c; c.save(); c.translate(x,y); c.rotate(rot); c.scale(s,s)
+    for a_,b_,l in ((-150,-1,90),(-60,1,70),(70,-1,105),(150,-1,60)): g.line([(a_,0),(a_+l*.55,b_*l)],13,'#4a3424'); g.line([(a_+l*.3,b_*l*.55),(a_+l*.75,b_*l*.62)],7,'#4a3424')
+    g.line([(-235,0),(235,0)],50,'#5b4130'); g.line([(-220,-12),(220,-12)],8,'#7a5a42'); g.circ(235,0,24,'#b08a62'); g.circ(235,0,13,'#8d6a48'); c.restore()
+def rock(t,k=1.):
+    """irregular pitching: slow roll, fast slap, no obvious loop"""
+    return k*(.62*math.sin(3.3*t)+.34*math.sin(5.9*t+1.1)+.2*math.sin(9.7*t+.4))
+def wetcar(g,x,y,L,t,tilt,yaw,color,spin=0,**kw):
+    """car that turns in the current: side view narrows, then the tail swings round"""
+    from hwy import rearcar
+    c=g.c; hgt=.17*L; cs,sn=math.cos(spin),math.sin(spin)
+    c.save(); c.translate(x,y-hgt); c.rotate(tilt)
+    if abs(cs)>.42: c.scale(yaw*abs(cs),1); car(g,0,hgt,L,color,face=1 if cs>0 else -1,**kw)
+    else: rearcar(g,0,hgt,L*.44*(.82+.18*abs(sn)),body=color,brake=0,t=t)
+    c.restore()
 def F1(g,t,d):
     deckbg(g,t,y1=815); g.img(treeline(792,14,46,'#26343a',6),0,0)
     ground(g,790,'#3d6a4a','#264535')
     for i in range(12): pine(g,i*175+40*(i%3),812,1.1+.25*(i%3),'#1e4335',4)
-    house(g,1450,830,300,170,'#c8d4e4','#2c3d63')
+    house(g,1530,830,300,170,'#c8d4e4','#2c3d63')
     g.rect(0,850,W,230,'#3a3f4c'); g.rect(0,850,W,6,'#6a7080')
     for x in range(-60,W,190): g.rect(x,935,100,9,'#f4d35e',.8)
-    g.rect(1180,640,12,215,'#8b94a4'); g.c.save(); g.c.translate(1186,650); g.c.rotate(math.pi/4); g.rect(-62,-62,124,124,AMBER,1,12); g.c.restore(); g.text('!',1186,686,100,NAVY,1,.5)
-    lev=lerp(1000,868,ss(t,.6,6.5)); fl=ss(t,4.6,6.6)
-    x=lerp(-420,820,1-(1-cl(t/4.4))**2.2)+fl*0+max(0,t-5)*95; yb=1000-fl*(1000-lev)*.42+math.sin(t*2.6)*9*fl
-    car(g,x,yb,620,'#e2492f',rot=x/47*(1-fl)+0,lights=True,tilt=fl*(.05+.035*math.sin(t*2.1)),brake=t>3.4)
-    water(g,lev,t,amp=9,c1='#a98a5c',c2='#4e3d27',a=.86,flow=16)
-    if t>1.6 and t<5:
-        for i in range(14):
-            q=((t*2.4+i/14)%1); g.circ(x+260+q*190,lev-math.sin(q*3.1)*(70+i%4*26),9*(1-q)+3,'#e5d6b8',.8*(1-q))
+    TS=4.75; k=t-TS; fall=0 if k<0 else 1.22*ss(k,0,.7)+.05*math.sin(k*7)*math.exp(-k)      # the sign gets flattened
+    g.c.save(); g.c.translate(1240,880); g.c.rotate(fall); g.rect(-6,-240,12,215,'#8b94a4'); g.c.save(); g.c.translate(0,-230); g.c.rotate(math.pi/4); g.rect(-62,-62,124,124,AMBER,1,12); g.c.restore(); g.text('!',0,-194,100,NAVY,1,.5); g.c.restore()
+    lev=lerp(1000,905,ss(t,.4,2.9)); lev=lerp(lev,806,ss(t,2.9,6.8)); f=ss(t,2.75,3.5); q=max(0,t-2.9)
+    x=lerp(-420,800,1-(1-cl(t/2.9))**1.7)+34*q+13*q*q; jolt=math.exp(-max(0,k)*3.2)*math.sin(k*19) if k>0 else 0
+    sink=lerp(50,92,ss(t,3.6,7.6)); yb=lerp(1000,lev+sink,f)+f*(24*rock(t*.93+.7))-20*abs(jolt)
+    tilt=f*(.09+.05*ss(t,4.4,7.5)+.16*rock(t))+.16*jolt; yaw=1-f*(.13+.13*math.sin(t*1.9+.6))
+    on=t<4.9 or (t<6.0 and math.sin(t*37)+math.sin(t*23)>.2)
+    wetcar(g,x,yb,620,t,tilt,yaw,'#e2492f',rot=x/47*(1-f)+t*5*f,lights=on,brake=2.3<t and on,panic=t if t>3.2 else None)
+    steam(g,x+215,yb-150,t,4.2)
+    water(g,lev,t,amp=9+9*f,sp=2.2+2.6*f,c1='#a98a5c',c2='#4e3d27',a=.86,flow=16+int(16*f))
+    surge(g,x-300*yaw,x+300*yaw,lev,t,82*f)
+    burst(g,x+250,lev,t,1.55,46,3,1.25); burst(g,x+270,lev,t,2.15,40,5,1.); burst(g,x-250,lev,t,3.15,44,8,1.15); burst(g,1180,lev-10,t,TS,56,11,1.3); burst(g,x-290,lev,t,5.75,46,13,1.25); burst(g,x+240,lev,t,6.5,40,17,1.05)
+    for i in range(6):
+        X=(i*410+t*r_flow(i))%2300-190; g.c.save(); g.c.translate(X,lev+70+i*24+8*math.sin(t*4+i)); g.c.rotate(.2*math.sin(t*3+i)); g.rect(-52,-8,104,16,'#4a3424',.95,7); g.c.restore()
     rain2(g,t,340,.16,a=.4)
-FT=74; FLR=1010
+def r_flow(i): return 330+(i*97)%190
+FT=74; FLR=1010; XE=1470
 def F2(g,t,d):
-    deckbg(g,t*.7,y1=885,flip=True); g.img(treeline(862,12,44,'#26343a',9),0,0); ground(g,860,'#3d6a4a','#264535'); g.rect(0,FLR-40,W,H,'#3a3f4c'); 
-    rain2(g,t,200,.14,a=.3); L=lerp(0,.5,ss(t,.4,1.8)); L=lerp(L,1,ss(t,6.0,7.2)); L=lerp(L,2,ss(t,9.4,10.6)); lev=FLR-L*FT; bob=math.sin(t*3)*5
-    # person
+    deckbg(g,t*.7,y1=885,flip=True); g.img(treeline(862,12,44,'#26343a',9),0,0); ground(g,860,'#3d6a4a','#264535'); g.rect(0,FLR-40,XE,H,'#3a3f4c')
+    g.poly([(XE,FLR-40),(XE+26,FLR-22),(XE+12,FLR),(XE+44,FLR+30),(XE+30,H),(W,H),(W,FLR-40)],'#1d150d')
+    rain2(g,t,200,.14,a=.3); L=lerp(0,.5,ss(t,.4,1.8)); L=lerp(L,1,ss(t,5.9,6.9)); L=lerp(L,2,ss(t,9.2,10.2)); lev=FLR-L*FT
     if t<6.6:
         q=t-2.7
         if q<0: person(g,1010+math.sin(t*2)*3,FLR,5.7*FT,shirt='#1974ff',arms=((.5+.12*math.sin(t*5),.4),(-.5,-.3)) if t>1.4 else None,rot=.03*math.sin(t*6)*ss(t,1.2,2))
         else:
             r_=-1.42*ss(q,0,.75); X=1010+max(0,q-.25)**1.5*330; person(g,X,FLR-8+20*ss(q,0,.7),5.7*FT,shirt='#1974ff',rot=r_,arms=((1.5+math.sin(t*9)*.5,.3),(-1.3+math.sin(t*8)*.4,-.4)))
-    if 5.6<t<10.2:
-        x=lerp(-700,1010,out(t,5.7,1.4)); q=max(0,t-7.2); f=ss(q,0,.7); x+=max(0,q-.2)**1.7*330
-        car(g,x,FLR-f*FT*.42+bob*f,15*FT,'#e2492f',rot=x/84*(1-f),tilt=f*(.035+.02*math.sin(t*2.4)))
-    if t>9.0:
-        x=lerp(-800,1020,out(t,9.1,1.4)); q=max(0,t-10.7); f=ss(q,0,.8); x+=max(0,q-.25)**1.7*250
-        car(g,x,FLR-f*FT*1.0+bob*f,16*FT,'#1974ff',rot=x/90*(1-f),tilt=f*(.045+.02*math.sin(t*2.2)),suv=True)
-    water(g,lev,t,amp=4+3*L/2,sp=5.5,a=.84,c1='#a98a5c',c2='#5d4a30',flow=8+10*L)
+    SG=[]
+    if 5.4<t<10.2:                                   # sedan: lifts, slaps around, swings tail-first, drops off the edge of the road
+        q=max(0,t-6.75); f=ss(q,0,.45); x=lerp(-700,800,out(t,5.5,1.2))+70*q+72*q**2.35; over=ss(x,1080,1620)
+        spin=2.75*ss(t,7.75,9.75); y=FLR-f*FT*.5+f*20*rock(t*1.15)+over*150
+        tl=f*(.05+.115*rock(t*1.1+.5))+over*.42; on=t<7.5 or (t<8.3 and math.sin(t*41)>0)
+        wetcar(g,x,y,14*FT,t,tl,1-.10*f*(1+math.sin(t*2.3)),'#e2492f',spin,rot=x/84*(1-f)+t*4*f,lights=on and spin<.3,brake=6.2<t<7.4,panic=t if t>6.9 else None)
+        hw=.5*14*FT*max(.42,abs(math.cos(spin))); SG.append((x-hw,x+hw,60*f*(1-.4*over))); steam(g,x+330*math.cos(spin),y-250,t,7.6)
+    TH=11.35; k=t-TH
+    if t>8.9:                                        # SUV: floats, a tree trunk rams it, tips nose-first off the road
+        q=max(0,t-10.15); f=ss(q,0,.6); x=lerp(-800,790,out(t,9.0,1.15))+34*q+(150*max(0,k)+62*max(0,k)**2.2 if k>0 else 0); over=ss(x,1020,1560)
+        jolt=math.exp(-max(0,k)*2.6)*math.sin(k*17) if k>0 else 0; y=FLR-f*FT*1.05+f*24*rock(t*.9)-26*abs(jolt)+over*150
+        tl=f*(.05+.10*rock(t*.95))+.17*jolt+over*.44; on=t<11.4 or (t<12.4 and math.sin(t*39)>-.1)
+        wetcar(g,x,y,15*FT,t,tl,1-.09*f*(1+math.sin(t*2.1+1)),'#1974ff',rot=x/90*(1-f)+t*3*f,suv=True,lights=on,brake=9.8<t<11.5,panic=t if t>10.4 else None)
+        SG.append((x-7.3*FT,x+7.3*FT,92*f)); steam(g,x+380,y-280,t,11.6)
+    water(g,lev,t,amp=4+4.5*L,sp=5.5,a=.84,c1='#a98a5c',c2='#5d4a30',flow=8+12*L)
+    g.grad(XE-120,lev+14,W-XE+120,H-lev,[(0,'#2b1f12',0),(.35,'#2b1f12',.55),(1,'#2b1f12',.72)],True)
+    for i in range(int(9*min(L,2))): X=XE-60+(i*83+t*420)%520; g.line([(X,lev+18+i*7%60),(X+90,lev+30+i*7%60+10*math.sin(t*6+i))],5,FOAM,.45)
+    for a_,b_,h in SG: surge(g,a_,b_,lev,t,h)
+    if 5.4<t<10.2: burst(g,x_at(t,0)+470,lev,t,6.15,44,3,1.2); burst(g,x_at(t,0)-420,lev,t,7.2,44,5,1.15); burst(g,x_at(t,0)+200,lev,t,8.35,46,7,1.2); burst(g,1640,lev,t,9.15,60,9,1.5)
+    if t>9: burst(g,x+430,lev,t,9.65,50,21,1.3); burst(g,x-500,lev,t,TH,70,23,1.6); burst(g,x-430,lev,t,12.2,46,25,1.2); burst(g,1690,lev,t,12.9,66,27,1.6)
+    if t>10.3:
+        X=lerp(-420,230+34*1.2,ss(t,10.3,TH)) if k<0 else x-15*FT*.5-215+30*math.exp(-k*3); logd(g,X,lev+6+9*math.sin(t*5),.05*math.sin(t*4)+(-.28*math.exp(-k*2) if k>0 else 0),1.02)
+    for i in range(int(3*L)): X=(i*517+t*560)%2300-180; g.c.save(); g.c.translate(X,lev+36+i*9+5*math.sin(t*5+i)); g.c.rotate(.2*math.sin(t*4+i)); g.rect(-40,-7,80,14,'#4a3424',.95,6); g.c.restore()
     # ruler
-    g.rect(96,FLR-3.2*FT*2.2,0,0,WHITE)
     px=110; top=FLR-6*FT; g.rect(px,top-10,96,FLR-top+10,WHITE,1,8); g.rect(px,lev,96,FLR-lev,'#148a4a',1,4)
     for i in range(0,13):
         y=FLR-i*FT/2; g.rect(px,y-2,54 if i%2==0 else 30,4,NAVY if y<lev else WHITE)
@@ -247,6 +314,7 @@ def F2(g,t,d):
     for t0,t1,s in ((1.0,6.0,'6 INCHES'),(6.6,9.4,'12 INCHES'),(10.0,99,'2 FEET')):
         if t0<t<t1+.25:
             k=pop(t,t0,.45)*(1-ss(t,t1,t1+.2)); w=560 if len(s)<9 else 610; w=440 if s=='2 FEET' else w; g.c.save(); g.c.translate(260,300); g.c.scale(max(k,.01),max(k,.01)); g.rect(0,-80,w,160,WHITE,1,18); g.rect(0,-80,20,160,'#148a4a',1,0); g.text(s,52,36,100,NAVY); g.c.restore()
+def x_at(t,_): q=max(0,t-6.75); return lerp(-700,800,out(t,5.5,1.2))+70*q+72*q**2.35
 def topcar(g,x,y,rot,s,color='#e2492f',brake=False,lights=True):
     g.c.save(); g.c.translate(x,y); g.c.rotate(rot); g.c.scale(s,s)   # facing right
     if lights:
