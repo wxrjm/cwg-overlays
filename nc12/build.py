@@ -1,4 +1,4 @@
-"""Builds cwg-explain-nc12-overwash.html (Soundside flooding), cwg-explain-nc12-pavement.html (pavement damage) and cwg-explain-soundside-flooding.html into the repo root. Created by Ricky Matthews for the Carolina Weather Group
+"""Builds cwg-explain-nc12-overwash.html (Soundside flooding), cwg-explain-nc12-pavement.html (pavement damage), cwg-explain-soundside-flooding.html (Pamlico) and cwg-explain-soundside-flooding-north.html (Albemarle and Currituck) into the repo root. Created by Ricky Matthews for the Carolina Weather Group
 
     python build.py
 
@@ -18,7 +18,7 @@ VALS = (
     ("{{CLOUD}}", "data:image/webp;base64," + cloud),
     ("/*GEO*/null", (HERE / "src" / "obx-geo.json").read_text()),
 )
-for name in ("cwg-explain-nc12-overwash.html", "cwg-explain-soundside-flooding.html"):
+for name in ("cwg-explain-nc12-overwash.html", "cwg-explain-soundside-flooding.html", "cwg-explain-soundside-flooding-north.html"):
     html = (HERE / "src" / name).read_text(encoding="utf-8")
     for key, val in VALS:
         assert key in html, key
