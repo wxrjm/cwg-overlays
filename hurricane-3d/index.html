@@ -160,7 +160,7 @@ function photos(p){
   if(a<=0)return 0;
   if(p<X+10.5)picture('visible',674,797,s,a);
   picture('infrared',426,394,s*1.616*mix(1,1.10,ss(X+10,X+17,p)),a*ss(X+9,X+10.2,p)*(p<X+18?1:0));
-  if(p>X+16.4){const m=imgs.eye,k=mix(1.30,1.46,ss(X+16.5,LOOP,p)),q=a*ss(X+16.5,X+17.6,p);if(m){g.globalAlpha=q;g.drawImage(m,960-m.width*k*.52,560-m.height*k*.52,m.width*k,m.height*k);g.globalAlpha=1}}
+  if(p>X+16.4){const m=imgs.eye,k=mix(1.42,1.58,ss(X+16.5,LOOP,p)),q=a*ss(X+16.5,X+17.6,p);if(m){g.globalAlpha=q;g.drawImage(m,960-m.width*k*.52,560-m.height*k*.52,m.width*k,m.height*k);g.globalAlpha=1}}
   let o=fade(p,X+1.6,X+9);
   if(o>0){const X=(x,y)=>[EX+(x-674)*s,EY+(y-797)*s],R=560*s;
     g.save();g.globalAlpha=o*.30;g.fillStyle='#ff4a2a';g.beginPath();g.moveTo(EX,EY);g.arc(EX,EY,R,-Math.PI/2,0);g.closePath();g.fill();
@@ -191,9 +191,9 @@ function frame(p,T,scale){
   let gr=g.createLinearGradient(0,0,W,0);gr.addColorStop(0,'#062a66');gr.addColorStop(1,'#0f56c8');g.fillStyle=gr;g.fillRect(0,0,W,118);g.fillStyle='#4a90f0';g.fillRect(0,118,W,7);
   F(800,74);g.fillStyle='#fff';g.textAlign='left';g.textBaseline='middle';g.fillText('INSIDE A HURRICANE',44,64);
   if(imgs.logo)g.drawImage(imgs.logo,W-44-155,8,155,102);
-  caption(S[i],fade(p,S[i].t+.5,S[i].e+.1,.6,.5));
+  caption(S[i],fade(p,S[i].t+.5,S[i].e+(i===I.iss?-.8:.1),.6,.5));
   const cr=S[i].cr||(i===I.rad||i===I.tor?'Simulated radar · not to scale':i<UP?'3D model from NASA imagery · not to scale':'');
-  if(cr){g.save();g.globalAlpha=.9*fade(p,i<UP?1:S[i].t+.5,i<UP?S[UP].t:S[i].e,.5,.4);F(600,24);g.textAlign='right';g.fillStyle='#fff';const cw=g.measureText(cr).width;g.fillStyle='rgba(4,20,51,.72)';rr(W-cw-40,HH-46,cw+28,36,7);g.fill();g.fillStyle='#fff';g.fillText(cr,W-26,HH-26);g.restore()}
+  if(cr){g.save();g.globalAlpha=.9*fade(p,i<UP?1:S[i].t+.5,i<UP?S[UP].t:S[i].e-(i===I.iss?.8:0),.5,.4);F(600,24);g.textAlign='right';g.fillStyle='#fff';const cw=g.measureText(cr).width;g.fillStyle='rgba(4,20,51,.72)';rr(W-cw-40,HH-46,cw+28,36,7);g.fill();g.fillStyle='#fff';g.fillText(cr,W-26,HH-26);g.restore()}
 }
 const cv=$('gl'),ov=$('ov');g=ov.getContext('2d');
 // playback: p is the place in the story, off keeps the storm turning while one part is held
