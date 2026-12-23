@@ -1,0 +1,13 @@
+#stage{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;background:#e6ebf2;overflow:hidden;font-family:'Barlow CWG','Arial Narrow',sans-serif;color:#0b2550}
+#stage *{margin:0;padding:0;box-sizing:border-box}
+#stage header{height:158px;background:linear-gradient(90deg,#062a66,#0a3d91);border-bottom:8px solid #4a90f0;color:#fff;padding:0 36px;display:flex;align-items:center;justify-content:space-between}
+#stage h1{font-family:inherit;font-weight:800;font-size:96px;line-height:1;letter-spacing:.01em;white-space:nowrap}
+#stage header img{height:134px}
+#gl{position:absolute;left:0;top:158px;width:1920px;height:922px;display:block;cursor:grab}
+#panel{position:absolute;right:28px;top:200px;width:330px;height:838px;filter:drop-shadow(0 8px 18px rgba(6,20,50,.4))}
+#panel text{font-family:'Barlow CWG','Arial Narrow',sans-serif}
+#cap{position:absolute;left:36px;bottom:36px;padding:10px 40px 14px;border-radius:16px;font-size:92px;font-weight:800;line-height:1.05;color:#fff;white-space:nowrap;opacity:0;box-shadow:0 8px 20px rgba(6,20,50,.4)}
+#cap.on{opacity:1}#cap.c{background:#1565e6}#cap.w{background:#d8350f}
+#key{position:absolute;right:290px;top:46px;z-index:2;display:flex;gap:18px;font-size:42px;font-weight:800;color:#fff}
+#key b{padding:4px 24px 7px;border-radius:12px;background:#1565e6}#key b+b{background:#d8350f}
+#fade{position:absolute;inset:158px 0 0;background:#0c2f63;opacity:0;pointer-events:none}
