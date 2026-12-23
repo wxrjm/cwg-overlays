@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Inside a hurricane</title>
+<meta name="claude:search" content="Animated 16:9 broadcast graphic of the 3D structure of a hurricane, rotating counter-clockwise, with a cutaway that shows the eye, eyewall, rainbands, northeast quadrant and airflow. It dissolves into real NASA satellite, infrared and space station imagery of Hurricane Florence. Viewers can play it through or tap a part to hold on it. Blue and white Carolina Weather Group style.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="fonts.css">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e6ebf2,#071a3d);--ink:light-dark(#0b2550,#eef4ff);--soft:light-dark(#3c5075,#b9c9e6);--card:light-dark(#fff,#0d2b61);--blue:#1267e8}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:600 17px/1.5 'Barlow CWG',Barlow,'Arial Narrow',sans-serif;overflow-x:clip}
+#stage{position:relative;aspect-ratio:16/9;width:min(100%,calc((100vh - 150px)*16/9),1920px);min-width:min(100%,560px);margin:0 auto;background:#0a2a5c;overflow:hidden;touch-action:pan-y;cursor:grab}
+#stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.obs,.obs body{height:100%;overflow:hidden;background:#071a3d}.obs main{display:none}
+.obs #stage{position:absolute;inset:0;margin:auto;width:min(100vw,calc(100vh*16/9));min-width:0;max-width:none}
+#msg{position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-size:20px;text-align:center;padding:16px}
+</style></head><body>
+<div id="stage" role="img" aria-label="Animated 3D hurricane rotating counter-clockwise, then real satellite images of Hurricane Florence"><canvas id="gl"></canvas><canvas id="ov"></canvas><div id="msg">Building the storm…</div></div>
+<main>
+<style>
+main{max-width:1240px;margin:0 auto;padding:12px 16px 48px}
+#bar{display:flex;gap:8px;overflow-x:auto;padding:4px 0 12px}
+button{font:inherit;font-weight:700;min-height:44px;padding:0 16px;border:0;border-radius:8px;background:var(--card);color:var(--ink);white-space:nowrap;cursor:pointer;flex:none}
+button:focus-visible{outline:3px solid #ffb43b;outline-offset:2px}
+button[aria-pressed=true],#play{background:var(--blue);color:#fff}
+#parts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:14px;margin-top:8px}
+article{background:var(--card);border-radius:12px;padding:16px 20px}
+article.on{outline:4px solid var(--blue)}
+h1{font-weight:800;font-size:clamp(32px,5vw,48px);line-height:1.05;margin:12px 0 12px}
+h2{font-weight:800;font-size:25px;line-height:1.1;margin:0 0 6px}p{margin:0}
+footer{margin-top:22px;color:var(--soft);font-size:15px}a{color:light-dark(#0a4fc0,#9cc4ff)}
+</style>
+<div id="bar"><button id="play">Pause</button></div>
+<h1>Inside a hurricane</h1>
+<div id="parts">
+<article data-s="1"><h2>Eye</h2><p>Usually 20 to 40 miles across. Air sinks here, so skies partly clear and winds are often under 15 mph. The calm is short: the other side of the eyewall follows, with wind from the opposite direction.</p></article>
+<article data-s="2"><h2>Eyewall</h2><p>The ring of towering thunderstorms around the eye. It holds the strongest winds and the heaviest rain. Strong storms can build a second, outer eyewall that replaces the first.</p></article>
+<article data-s="3"><h2>Rainbands</h2><p>Curved bands of squalls that spiral in toward the center, with breaks between them. They bring bursts of heavy rain and gusts, and sometimes tornadoes, far from the eye.</p></article>
+<article data-s="4"><h2>Northeast quadrant</h2><p>For a storm moving north, this is the right-front side, usually the worst for wind, surge and tornadoes. Forward speed adds to the wind here: a 90 mph storm that starts moving at 10 mph has about 100 mph on its right and 80 mph on its left. If the storm heads another way, the worst side turns with it.</p></article>
+<article data-s="5"><h2>Airflow</h2><p>Warm, moist air spirals in counter-clockwise near the ocean, rises in the eyewall, and spreads out clockwise at the top of the storm. Some of it sinks and warms inside the eye.</p></article>
+<article data-s="7"><h2>The real storm: Florence</h2><p>All three real images are Hurricane Florence on September 12, 2018. It was a 125 mph hurricane by that afternoon, about 435 miles southeast of Wilmington and moving northwest, so its northeast side was its right side.</p></article>
+</div>
+<footer><p>The 3D cloud tops use real Florence data: NASA’s visible image for the cloud pattern and its infrared image for the height. The rain slice, lower clouds and motion are illustrated. Height and eye size are exaggerated. The visible image has extra contrast to bring out cloud detail.</p>
+<p>Images: <a href="https://science.nasa.gov/earth/earth-observatory/awesome-frightening-views-of-hurricane-florence-92744/">NASA Earth Observatory; ISS photo by Alexander Gerst, ESA/NASA</a> · <a href="https://www.earthdata.nasa.gov/engage/open-data-services-software/earthdata-developer-portal/gibs-api">NASA GIBS, Terra MODIS</a>. Facts: <a href="https://www.noaa.gov/jetstream/tropical/tropical-cyclone-introduction/tropical-cyclone-structure">NOAA JetStream</a> · <a href="https://www.aoml.noaa.gov/hrd/tcfaq/D6.html">NOAA AOML</a> · <a href="https://www.hurricanescience.org/science/science/hurricanestructure">Hurricanes: Science and Society</a>.</p></footer>
+</main>
+<script src="texture.js"></script><script src="storm.js"></script>
+<script>
+{
+// Add ?obs to the address for the bare 16:9 graphic (OBS or Restream browser source, 1920x1080).
+const $=i=>document.getElementById(i), Q=new URLSearchParams(location.search), OBS=Q.has('obs'), REC=Q.has('rec');
+if(OBS||REC) document.documentElement.classList.add('obs');
+const W=1920,HH=1080,TAU=Math.PI*2,rad=d=>d*Math.PI/180,cl=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),ss=(a,b,x)=>{x=cl((x-a)/(b-a));return x*x*(3-2*x)},mix=(a,b,t)=>a+(b-a)*t;
+const LOOP=72;
+// start, camera [yaw, elevation, distance, target x y z], name, description
+const S=[
+ {t:0,   b:'Full storm',  cam:[0,31,2.38,0,-.06,.05]},
+ {t:7.5, b:'Eye',         cam:[0,43,1.62,0,-.17,.10], f:0, n:'Eye', d:'Usually 20 to 40 miles wide. Sinking air, light wind, and clearer skies.'},
+ {t:14.5,b:'Eyewall',     cam:[-10,31,1.56,0,-.14,.06], f:1, n:'Eyewall', d:'Towering storms around the eye. The strongest winds and heaviest rain.'},
+ {t:21,  b:'Rainbands',   cam:[12,37,2.30,0,-.17,.02], f:2, n:'Rainbands', d:'Spiraling squalls with breaks between them. Some can produce tornadoes.'},
+ {t:27.5,b:'Northeast quadrant', cam:[0,56,3.02,.05,.0,0], f:3, n:'Northeast quadrant', d:'Worst side of a storm moving north. Its forward speed adds to the wind and surge.'},
+ {t:35,  b:'Airflow',     cam:[-8,27,2.05,0,-.16,.04], n:'Airflow', d:'Warm, moist air spirals in, rises in the eyewall, then spreads out clockwise up top.'},
+ {t:42.5,b:null,          cam:[0,89.9,2.48,.552,.112,.2]},
+ {t:48,  b:'Satellite',   n:'Hurricane Florence', d:'Real NASA satellite image, September 12, 2018, off the Carolinas.', cr:'NASA Terra MODIS'},
+ {t:57,  b:'Infrared',    n:'Infrared', d:'Dark blue marks the coldest, highest cloud tops. The eye is much warmer.', cr:'NASA Terra MODIS'},
+ {t:64.5,b:'Inside the eye', n:'Inside the eye', d:'Florence’s real eye and eyewall, seen from the International Space Station.', cr:'ESA/NASA · Alexander Gerst'}];
+S.forEach((s,i)=>s.e=S[i+1]?S[i+1].t:LOOP);
+const seg=p=>{let i=S.length-1;while(S[i].t>p)i--;return i};
+const camAt=p=>{const i=seg(p),c=S[i].cam||S[0].cam,prev=(i?S[i-1].cam:S[0].cam)||S[0].cam,k=i===6?ss(0,4.2,p-S[i].t):ss(0,2.1,p-S[i].t);
+  const o=c.map((v,j)=>mix(prev[j],v,k));const sway=i>5?1-k:1;const nq=p<48?1-ss(26,27.5,p)*(1-ss(35,37,p)):1;o[0]+=5*Math.sin(p*TAU/24)*(i>6?0:sway)*nq;return o};
+let user=[0,0],G=null;
+function pose(p){
+  let [yaw,el,d,...tg]=camAt(p);yaw=rad(yaw+user[0]);el=rad(cl(el+user[1],8,89.9));
+  const f=[-Math.sin(yaw)*Math.cos(el),Math.cos(yaw)*Math.cos(el),-Math.sin(el)],r=[Math.cos(yaw),Math.sin(yaw),0],
+   u=[r[1]*f[2]-r[2]*f[1],r[2]*f[0]-r[0]*f[2],r[0]*f[1]-r[1]*f[0]],L=Math.tan(rad(18));
+  return {eye:f.map((v,k)=>tg[k]-v*d),r,u,f,lens:[L*16/9,L],L};
+}
+const proj=(c,q)=>{const v=q.map((x,k)=>x-c.eye[k]),D=(a)=>a[0]*v[0]+a[1]*v[1]+a[2]*v[2],z=D(c.f);return[960+D(c.r)/z/c.L*540,540-D(c.u)/z/c.L*540]};
+const cutAt=p=>.90*ss(1.4,3.4,p)*(1-ss(42.7,45.6,p));
+const fade=(p,a,b,i=.6,o=.5)=>ss(a,a+i,p)*(1-ss(b-o,b,p));
+const imgs={};let g;
+const F=(w,s)=>g.font=`${w} ${s}px 'Barlow CWG',Barlow,'Arial Narrow',sans-serif`;
+const rr=(x,y,w,h,r)=>{g.beginPath();g.roundRect(x,y,w,h,r)};
+function tag(x,y,ax,ay,txt,a,col='#0a4fc0'){            // name tag with a leader line to the real spot
+  if(a<=0)return;g.save();g.globalAlpha=a;F(800,40);const w=g.measureText(txt).width+44,cx=cl(ax,x-w/2+20,x+w/2-20);
+  g.strokeStyle='#fff';g.lineWidth=4;g.shadowColor='rgba(3,15,45,.8)';g.shadowBlur=8;g.beginPath();g.moveTo(cx,y+(ay>y?28:-28));g.lineTo(ax,ay);g.stroke();
+  g.fillStyle='#fff';g.beginPath();g.arc(ax,ay,9,0,TAU);g.fill();g.shadowBlur=0;
+  g.fillStyle=col;rr(x-w/2,y-30,w,60,8);g.fill();g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';g.fillText(txt,x,y+2);g.restore();
+}
+function arrow(pts,col,w,a){                               // tapered line with a head on the last point
+  if(a<=.01||pts.length<2)return;g.save();g.globalAlpha=a;g.lineCap='round';g.lineJoin='round';
+  const [x1,y1]=pts[pts.length-1],[x0,y0]=pts[Math.max(0,pts.length-4)],an=Math.atan2(y1-y0,x1-x0);
+  for(const [c,e] of [['rgba(3,15,45,.55)',6],[col,0]]){g.strokeStyle=g.fillStyle=c;
+    for(let i=1;i<pts.length;i++){g.lineWidth=(w*(.25+.75*i/pts.length))+e;g.beginPath();g.moveTo(...pts[i-1]);g.lineTo(...pts[i]);g.stroke()}
+    const s=w*2.1+e;g.beginPath();g.moveTo(x1+Math.cos(an)*s*1.2,y1+Math.sin(an)*s*1.2);g.lineTo(x1+Math.cos(an+2.3)*s,y1+Math.sin(an+2.3)*s);g.lineTo(x1+Math.cos(an-2.3)*s,y1+Math.sin(an-2.3)*s);g.closePath();g.fill()}
+  g.restore();
+}
+function flow(c,path,n,T,sp,len,col,w,a){                  // n arrows travelling along a 3D path(0..1)
+  for(let i=0;i<n;i++){const h=((T*sp+i/n)%1)*(1+len),pts=[];for(let k=0;k<=14;k++){const s=h-len*(1-k/14);const q=s>=0&&s<=1&&path(s);if(q)pts.push(proj(c,q))}
+    arrow(pts,col,w,a*ss(0,.12,h)*(1-ss(1,1+len,h)))}
+}
+const pol=(r,th,z)=>[r*Math.cos(th),r*Math.sin(th),z*.3];
+function overlay3d(p,T,a){
+  const c=pose(p),cut=cutAt(p),i=seg(p),A=(k)=>a*fade(p,S[k].t+1.2,S[k].e+.3);
+  const E=Math.PI*1.5+cut, Wf=Math.PI*1.5-cut;               // azimuth of the right and left cut faces
+  let o=a*fade(p,3.1,8);
+  if(o>0){
+    tag(960,232,...proj(c,[0,.02,.16]),'Eye',o);
+    tag(660,232,...proj(c,pol(.17,2.5,.98)),'Eyewall',o);
+    tag(300,360,...proj(c,pol(.84,Wf-.22,.40)),'Rainbands',o);
+    tag(1420,250,...proj(c,pol(.62,.8,.75)),'Northeast quadrant',o,'#c8321e');
+  }
+  o=A(1);if(o>0){const L=proj(c,[-.085,0,.0]),R=proj(c,[.085,0,.0]),y=(L[1]+R[1])/2+26;
+    flow(c,s=>[0,.03,.29-.24*s],2,T,.22,.4,'#8fd0ff',13,o);
+    g.save();g.globalAlpha=o;g.strokeStyle='#fff';g.lineWidth=5;g.beginPath();g.moveTo(L[0],y);g.lineTo(R[0],y);g.moveTo(L[0],y-15);g.lineTo(L[0],y+15);g.moveTo(R[0],y-15);g.lineTo(R[0],y+15);g.stroke();
+    F(800,42);g.fillStyle='#fff';g.textAlign='center';g.shadowColor='#041433';g.shadowBlur=10;g.fillText('20–40 mi',(L[0]+R[0])/2,y+56);g.restore()}
+  o=A(2);if(o>0)for(let k=0;k<2;k++)flow(c,s=>pol(.25,-.5+k*2.1+s*2.1,1.0),1,T+k*1.2,.30,.42,'#fff',13,o);
+  o=A(4);if(o>0){
+    for(const q of[.42,.66,.88])flow(c,s=>pol(q,-.15+s*1.75,.95),2,T,.26-.1*q,.28,'#ffd23b',11,o);
+    const x=250,y=560;g.save();g.globalAlpha=o;F(800,40);g.fillStyle='#fff';g.textAlign='center';g.shadowColor='#041433';g.shadowBlur=10;g.fillText('Storm motion',x,y+60);g.restore();
+    arrow(Array.from({length:12},(_,k)=>[x,y-k*15-8*Math.sin(T*2.6)]),'#fff',24,o);
+    tag(1600,300,...proj(c,pol(.86,.72,.75)),'Highest risk',o,'#c8321e')}
+  o=A(5);if(o>0){
+    for(let k=0;k<5;k++){const t1=Wf+.35+k*(2*cut-.4)/4;flow(c,s=>{const r=1.25*Math.pow(.18/1.25,s),th=t1-1.25*(1-s);return r<1.02&&Math.abs(th-Math.PI*1.5)>cut-.04?null:pol(r,th,.03)},2,T+k*.9,.16,.3,'#ffb43b',12,o)}
+    for(const [f,s1] of[[Wf,1],[E,-1]])flow(c,s=>{const u=cl(s/.42),v=cl((s-.42)/.58);return pol(.155+.045*u+.62*v,f+s1*.03,.06+.80*u+.10*Math.sin(v*1.6)-.22*v*v)},2,T,.17,.26,'#ff5a3c',14,o);
+    for(let k=0;k<5;k++)flow(c,s=>pol(.42+.72*s,.15+k*.72+.15*s-.95*s*s,1.02-.22*s),1,T+k*1.3,.17,.36,'#e9f6ff',11,o);
+    flow(c,s=>[0,.02,.29-.24*s],1,T,.2,.45,'#8fd0ff',12,o)}
+}
+// real imagery, all placed so Florence's eye stays put on screen
+const EX=590,EY=600;
+function picture(k,ex,ey,s,a){if(a<=0||!imgs[k])return;const m=imgs[k];g.globalAlpha=a;g.drawImage(m,EX-ex*s,EY-ey*s,m.width*s,m.height*s);g.globalAlpha=1}
+function photos(p){
+  const s=mix(.875,1.145,ss(48.5,58.5,p)), a=ss(47.2,48.6,p)*(1-ss(71,72,p));
+  if(a<=0)return 0;
+  if(p<58.5)picture('visible',674,797,s,a);
+  picture('infrared',426,394,s*1.616*mix(1,1.10,ss(58,65,p)),a*ss(57,58.2,p)*(p<66?1:0));
+  if(p>64.4){const m=imgs.eye,k=mix(1.30,1.46,ss(64.5,72,p)),q=a*ss(64.5,65.6,p);if(m){g.globalAlpha=q;g.drawImage(m,960-m.width*k*.52,560-m.height*k*.52,m.width*k,m.height*k);g.globalAlpha=1}}
+  let o=fade(p,49.6,57);
+  if(o>0){const X=(x,y)=>[EX+(x-674)*s,EY+(y-797)*s],R=560*s;
+    g.save();g.globalAlpha=o*.30;g.fillStyle='#ff4a2a';g.beginPath();g.moveTo(EX,EY);g.arc(EX,EY,R,-Math.PI/2,0);g.closePath();g.fill();
+    g.globalAlpha=o;g.strokeStyle='#fff';g.lineWidth=4;g.stroke();g.restore();
+    tag(470,800,...X(664,800),'Eye',o);tag(240,440,...X(588,762),'Eyewall',o);
+    tag(160,950,...X(215,985),'Rainbands',o);
+    tag(1080,280,...X(960,520),'Northeast quadrant',o,'#c8321e');
+    tag(1660,790,...X(1610,600),'Outflow clouds',o);
+    const n=Array.from({length:12},(_,k)=>[330-k*13,330-k*9.2]);arrow(n,'#fff',20,o);g.save();g.globalAlpha=o;F(800,38);g.fillStyle='#fff';g.shadowColor='#041433';g.shadowBlur=10;g.textAlign='center';g.fillText('Storm motion',330,378);g.restore()}
+  return a;
+}
+function caption(s,a){
+  if(a<=0||!s.n)return;g.save();g.globalAlpha=a;g.translate(0,(1-a)*30);F(800,58);
+  const nw=g.measureText(s.n).width+72;F(700,40);
+  const words=s.d.split(' '),lines=[''];const max=Math.min(820,g.measureText(s.d).width*.56+40);for(const w of words){const q=lines[lines.length-1];if(g.measureText(q+' '+w).width>max)lines.push(w);else lines[lines.length-1]=q?q+' '+w:w}
+  const dw=Math.max(...lines.map(l=>g.measureText(l).width))+72,x=(W-nw-dw)/2,y=892,h=132;
+  g.shadowColor='rgba(3,15,45,.55)';g.shadowBlur=22;g.fillStyle='#fff';rr(x,y,nw+dw,h,14);g.fill();g.shadowBlur=0;
+  g.fillStyle=s.f===3?'#c8321e':'#0a4fc0';g.beginPath();g.roundRect(x,y,nw,h,[14,0,0,14]);g.fill();
+  g.fillStyle='#fff';g.textBaseline='middle';F(800,58);g.fillText(s.n,x+36,y+h/2+3);
+  g.fillStyle='#0b2550';F(700,40);lines.forEach((l,i)=>g.fillText(l,x+nw+36,y+h/2+2+(i-(lines.length-1)/2)*47));g.restore();
+}
+function frame(p,T,scale){
+  const i=seg(p),pic=p>=48.6&&p<=71;
+  if(G&&!pic){const c=pose(p),foc=[0,0,0,0];for(const k of[1,2,3,4])foc[S[k].f]=fade(p,S[k].t+.5,S[k].e+.4,.9,.9);
+    G({...c,T,cut:cutAt(p),foc,radar:1},scale)}
+  g.setTransform(ov.width/W,0,0,ov.height/HH,0,0);g.clearRect(0,0,W,HH);
+  const a=photos(p);if(a<1)overlay3d(p,T,1-a);
+  let gr=g.createLinearGradient(0,0,W,0);gr.addColorStop(0,'#062a66');gr.addColorStop(1,'#0f56c8');g.fillStyle=gr;g.fillRect(0,0,W,118);g.fillStyle='#4a90f0';g.fillRect(0,118,W,7);
+  F(800,74);g.fillStyle='#fff';g.textAlign='left';g.textBaseline='middle';g.fillText('INSIDE A HURRICANE',44,64);
+  if(imgs.logo)g.drawImage(imgs.logo,W-44-155,8,155,102);
+  caption(S[i],fade(p,S[i].t+.5,S[i].e+.1,.6,.5));
+  const cr=S[i].cr||(i<6?'3D model from NASA imagery · not to scale':'');
+  if(cr){g.save();g.globalAlpha=.9*fade(p,i<6?1:S[i].t+.5,i<6?42.5:S[i].e,.5,.4);F(600,24);g.textAlign='right';g.fillStyle='#fff';const cw=g.measureText(cr).width;g.fillStyle='rgba(4,20,51,.72)';rr(W-cw-40,HH-46,cw+28,36,7);g.fill();g.fillStyle='#fff';g.fillText(cr,W-26,HH-26);g.restore()}
+}
+const cv=$('gl'),ov=$('ov');g=ov.getContext('2d');
+// playback: p is the place in the story, off keeps the storm turning while one part is held
+let p=0,off=0,hold=-1,playing=true,last=0,scale=.5,slow=0,cur=-2;
+const still=!OBS&&matchMedia('(prefers-reduced-motion:reduce)').matches;
+const btns=S.map((s,i)=>{if(!s.b)return null;const b=document.createElement('button');b.id='part-'+i;b.textContent=s.b;b.onclick=()=>{hold=i;p=s.t+(i?.01:0);user=[0,0];playing=true;ui()};$('bar').append(b);return b});
+function ui(){const i=hold>=0?hold:seg(p);cur=i;btns.forEach((b,k)=>b&&b.setAttribute('aria-pressed',k===hold));$('play').textContent=hold>=0?'Play all':playing?'Pause':'Play';
+  document.querySelectorAll('article').forEach(e=>e.classList.toggle('on',+e.dataset.s===i||(+e.dataset.s===7&&i>6)))}
+$('play').onclick=()=>{if(hold>=0){hold=-1;playing=true}else playing=!playing;ui()};
+document.querySelectorAll('article').forEach(e=>{e.style.cursor='pointer';e.onclick=ev=>{if(!ev.target.closest('a')){btns[+e.dataset.s].click();$('stage').scrollIntoView({behavior:still?'auto':'smooth',block:'nearest'})}}});
+let dr=null;const st=$('stage');
+st.onpointerdown=e=>{dr=[e.clientX,e.clientY,...user];st.setPointerCapture(e.pointerId)};
+st.onpointermove=e=>{if(dr){const k=140/st.clientWidth;user=[dr[2]-(e.clientX-dr[0])*k,cl(dr[3]+(e.clientY-dr[1])*k*.6,-25,45)]}};
+st.onpointerup=st.onpointercancel=()=>dr=null;
+function size(){const w=st.clientWidth*Math.min(devicePixelRatio||1,2),o=REC?W:Math.round(Math.min(W,Math.max(640,w)));for(const c of[cv,ov])if(c.width!==o){c.width=o;c.height=Math.round(o*9/16)}}
+function tick(n){
+  requestAnimationFrame(tick);const dt=Math.min(.1,(n-last)/1000);
+  if(last&&!REC){const ms=n-last;slow=slow*.92+ms*.08;if(slow>40&&scale>.28){scale-=.02;slow=30}else if(slow<19&&scale<.62)scale+=.004}
+  last=n;if(!playing&&!dr)return;
+  if(playing){p+=dt;if(hold>=0){const m=S[hold].e-.75;if(p>m){off+=p-m;p=m}}else if(p>=LOOP)p-=LOOP;
+    if(p>49&&p<70&&hold<0)off=0;if(p>46&&p<71)user=[0,0]}
+  if(cur!==(hold>=0?hold:seg(p)))ui();
+  frame(p,p+off,scale);
+}
+const load=(k,u)=>new Promise(r=>{const m=new Image;m.onload=()=>{imgs[k]=m;r(m)};m.onerror=()=>r(null);m.src=u});
+(async()=>{
+  const [sat]=await Promise.all([load('sat',window.FLORENCE),load('logo','cwg-logo.png'),load('visible','florence-visible.jpg'),load('infrared','florence-infrared.jpg'),load('eye','florence-eye.jpg'),
+    ...[600,700,800].map(w=>document.fonts.load(`${w} 40px 'Barlow CWG'`).catch(()=>0))]);
+  size();new ResizeObserver(size).observe(st);
+  try{G=Storm(cv,sat)}catch(e){console.error(e)}
+  $('msg').remove();
+  if(!G){p=48.7;hold=7;cv.style.background='#0a2a5c'}
+  if(REC){window.shot=(q,s)=>{size();frame(q,q,s);const c=shot.c||(shot.c=Object.assign(document.createElement('canvas'),{width:W,height:HH})),x=c.getContext('2d');x.drawImage(cv,0,0);x.drawImage(ov,0,0);return c.toDataURL('image/jpeg',.93)};window.ready=1;return}
+  if(still){p=5.5;playing=false;frame(p,p,.5)}
+  ui();requestAnimationFrame(tick);
+})();
+}
+</script></body></html>
