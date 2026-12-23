@@ -50,6 +50,12 @@ const CAM = `
 uniform vec3 eye, cr, cu, cf; uniform vec2 lens; uniform float cut; uniform vec4 foc; uniform float radar;
 uniform sampler2D map; uniform sampler3D nz;
 vec3 ray(vec2 u){ return normalize(cf + (u.x*2.-1.)*lens.x*cr + (u.y*2.-1.)*lens.y*cu); }
+uniform float ppi, Tr;
+vec3 dbz(float v){
+  vec3 c = mix(vec3(.80,.87,.95),vec3(.42,.70,.93),smoothstep(12.,20.,v));
+  c = mix(c,vec3(.10,.66,.26),smoothstep(20.,28.,v)); c = mix(c,vec3(.99,.86,.16),smoothstep(33.,39.,v));
+  c = mix(c,vec3(.98,.50,.08),smoothstep(42.,46.,v)); return mix(c,vec3(.84,.07,.10),smoothstep(48.,53.,v));
+}
 float sector(vec2 p){ return smoothstep(-.012,.012,p.x)*smoothstep(-.012,.012,p.y); }`;
 
 const VOL = HEAD + CAM + `
@@ -75,11 +81,6 @@ float dens(vec3 p, bool fine){
     d = clamp((d-(1.-n)*.62)/(1.-.45),0.,1.);
   }
   return d;
-}
-vec3 dbz(float v){
-  vec3 c = mix(vec3(.80,.87,.95),vec3(.42,.70,.93),smoothstep(12.,20.,v));
-  c = mix(c,vec3(.10,.66,.26),smoothstep(20.,28.,v)); c = mix(c,vec3(.99,.86,.16),smoothstep(33.,39.,v));
-  c = mix(c,vec3(.98,.50,.08),smoothstep(42.,46.,v)); return mix(c,vec3(.84,.07,.10),smoothstep(48.,53.,v));
 }
 float tint(vec3 p){                                            // which part is being pointed at
   float re=.082+.075*pow(p.z/H,2.);
@@ -137,6 +138,35 @@ void main(){
 
 const OUT = HEAD + CAM + `
 uniform sampler2D vol; uniform vec2 px;
+// Simulated radar seen from above. Outer cells sit on three inward-curling arms and drift counter-clockwise.
+mat2 rot(float a){ float c=cos(a), s=sin(a); return mat2(c,-s,s,c); }
+float echo(vec2 p){
+  float r=length(p), az=atan(p.y,p.x); if(r>1.7) return 0.;
+  vec4 m=textureLod(map,p/2.2+.5,1.);
+  vec2 pi=rot(.2618*T)*p, po=rot(.0873*Tr)*p;                // frames that turn with the inner storm and the outer bands
+  float a1=texture(nz,vec3(pi*1.3,.35)).r, a2=texture(nz,vec3(pi*3.7,.7)).r, a=a1*.6+a2*.4;
+  float b1=texture(nz,vec3(po*.9,.15)).r, b2=texture(nz,vec3(po*2.7,.55)).r, b3=texture(nz,vec3(po*7.1,.8)).r;
+  float inr=1.-smoothstep(.40,.70,r+.45*(a-.5));
+  float v=(55.+8.*(a2-.5))*exp(-pow((r-.135-.02*(a1-.5))/.05,2.))*smoothstep(.045,.09,r)*(.88+.12*sin(az-.2));
+  v=max(v,(10.+34.*a)*smoothstep(.10,.6,m.r)*inr*smoothstep(.07,.10,r));
+  v=max(v,(24.+36.*a)*smoothstep(.10,.6,m.a+.6*(a-.5))*inr*smoothstep(.17,.24,r));
+  float th=az-.0873*Tr, A=2.*PI/3., k=round((th+6.*log(max(r,.05)))/A), rb=exp((A*k-th)/6.), d=r-rb;
+  float side=mix(.30,1.,smoothstep(-.55,.65,cos(az-.55))), ed=smoothstep(.56,.70,rb)*(1.-smoothstep(1.34,1.52,rb));
+  float dl=d+.075*(b2-.5)+.06*(b1-.5), wide=.030+.085*b1*b1*2.;   // ragged edges, more rain on the outer side
+  float lane=exp(-pow(dl/(wide*(dl>0.?1.5:.8)),2.))*ed;
+  float brk=smoothstep(.30,.62,b1*.7+b2*.45+.22*(side-.6));
+  v=max(v,(12.+30.*b2+14.*(b3-.5))*smoothstep(.12,.6,lane)*brk*mix(.8,1.,side));
+  v=max(v,(30.+62.*(b2-.45))*smoothstep(.35,.9,lane)*brk*smoothstep(.42,.62,b2)*side);
+  float D=2.*PI/9., c=round(th/D), u=(th-c*D)*r, h=fract(sin(dot(vec2(k-c/3.,mod(k-c/3.,3.)),vec2(12.9,78.2)))*437.5);
+  float w=.062*mix(.85,1.15,h), on=ed*smoothstep(.55,.95,side);
+  vec2 e=vec2(u-.020,d+.006)+.022*vec2(b3-.5,b2-.5);
+  float core=exp(-(pow(e.x/w,2.)*(e.x>0.?.55:1.5)+pow(e.y/(w*.46),2.)));
+  v=max(v,(62.*core+(b3-.5)*12.*core)*on);
+  vec2 q=vec2(u+.034,d-.019); float ra=length(q), an=atan(q.y,q.x);  // small hook on the right rear of each cell
+  float hook=exp(-pow((ra-.0155)/.0085,2.))*(1.-smoothstep(1.7,2.5,abs(an+.35)));
+  v=max(v,54.*hook*on*smoothstep(.70,.80,rb));
+  return v;
+}
 void main(){
   vec3 d=ray(uv), sky=mix(vec3(.28,.50,.80),vec3(.03,.10,.26),smoothstep(-.02,.45,d.z)), c=sky;
   if(d.z<-.001){
@@ -148,11 +178,14 @@ void main(){
     c=mix(c,vec3(.95,.28,.14),foc.w*.42*sector(p)*(1.-smoothstep(1.12,1.14,r)));
     vec2 g=abs(p); float ax=min(g.x,g.y), ea=fwidth(ax)*1.4;
     c=mix(c,vec3(1.),foc.w*.8*(1.-smoothstep(ea,ea*2.,ax))*step(r,1.13));
+    if(ppi>.001){ float v=echo(p), e2=fwidth(v)+1.; vec3 b=c*.62;
+      float q=floor(v/4.)*4.+4.*smoothstep(1.-min(e2/4.,.9),1.,fract(v/4.));   // stepped colors, like a radar display
+      b=mix(b,dbz(max(q,15.)),smoothstep(14.,17.,v)*.96); c=mix(c,b,ppi); }
     c=mix(c,sky*vec3(.75,.85,1.)*.8,smoothstep(1.6,7.,t*.8));
   }
   vec4 v=vec4(0.); // 5-tap softening of the half-size cloud layer
   v+=texture(vol,uv)*.4; v+=(texture(vol,uv+px*vec2(.5,.2))+texture(vol,uv-px*vec2(.5,.2))+texture(vol,uv+px*vec2(-.2,.5))+texture(vol,uv+px*vec2(.2,-.5)))*.15;
-  c=c*(1.-v.a)+v.rgb; o=vec4(pow(c,vec3(.94)),1.);
+  v*=1.-ppi; c=c*(1.-v.a)+v.rgb; o=vec4(pow(c,vec3(.94)),1.);
 }`;
 
 window.Storm = function(canvas, img){
@@ -180,10 +213,11 @@ window.Storm = function(canvas, img){
     gl.uniform1f(pm.u('T'),c.T);gl.uniform1i(pm.u('sat'),0);gl.drawArrays(gl.TRIANGLES,0,3);
     gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,map.t);gl.generateMipmap(gl.TEXTURE_2D);
     for(const [p,f,W,Hh] of [[pv,vol.f,w,h],[po,null,canvas.width,canvas.height]]){
+      if(f&&c.ppi>=1)continue;                              // clouds are fully hidden in the radar view
       gl.useProgram(p.p);gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.viewport(0,0,W,Hh);
       gl.uniform1f(p.u('T'),c.T);gl.uniform1i(p.u('map'),2);gl.uniform1i(p.u('nz'),1);gl.uniform1i(p.u('vol'),f?0:3);
       gl.uniform3fv(p.u('eye'),c.eye);gl.uniform3fv(p.u('cr'),c.r);gl.uniform3fv(p.u('cu'),c.u);gl.uniform3fv(p.u('cf'),c.f);
-      gl.uniform2fv(p.u('lens'),c.lens);gl.uniform1f(p.u('cut'),c.cut);gl.uniform4fv(p.u('foc'),c.foc);gl.uniform1f(p.u('radar'),c.radar);
+      gl.uniform2fv(p.u('lens'),c.lens);gl.uniform1f(p.u('cut'),c.cut);gl.uniform4fv(p.u('foc'),c.foc);gl.uniform1f(p.u('radar'),c.radar);gl.uniform1f(p.u('ppi'),c.ppi||0);gl.uniform1f(p.u('Tr'),c.Tr||0);
       gl.uniform2f(p.u('px'),1/w,1/h);gl.drawArrays(gl.TRIANGLES,0,3);
     }
   };

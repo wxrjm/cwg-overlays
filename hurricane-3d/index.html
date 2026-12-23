@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Inside a hurricane</title>
-<meta name="claude:search" content="Animated 16:9 broadcast graphic of the 3D structure of a hurricane, rotating counter-clockwise, with a cutaway that shows the eye, eyewall, rainbands, northeast quadrant and airflow. It dissolves into real NASA satellite, infrared and space station imagery of Hurricane Florence. Viewers can play it through or tap a part to hold on it. Blue and white Carolina Weather Group style.">
+<meta name="claude:search" content="Animated 16:9 broadcast graphic of the 3D structure of a hurricane, rotating counter-clockwise, with a cutaway that shows the eye, eyewall, rainbands, northeast quadrant and airflow, plus a simulated radar view of tornado-producing outer rainbands. It dissolves into real NASA satellite, infrared and space station imagery of Hurricane Florence. Viewers can play it through or tap a part to hold on it. Blue and white Carolina Weather Group style.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="fonts.css">
 <style>
@@ -15,7 +15,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:600 17px/1.5 'Barlow CW
 .obs #stage{position:absolute;inset:0;margin:auto;width:min(100vw,calc(100vh*16/9));min-width:0;max-width:none}
 #msg{position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-size:20px;text-align:center;padding:16px}
 </style></head><body>
-<div id="stage" role="img" aria-label="Animated 3D hurricane rotating counter-clockwise, then real satellite images of Hurricane Florence"><canvas id="gl"></canvas><canvas id="ov"></canvas><div id="msg">Building the storm…</div></div>
+<div id="stage" role="img" aria-label="Animated 3D hurricane rotating counter-clockwise, a radar view of the outer rainbands, then real satellite images of Hurricane Florence"><canvas id="gl"></canvas><canvas id="ov"></canvas><div id="msg">Building the storm…</div></div>
 <main>
 <style>
 main{max-width:1240px;margin:0 auto;padding:12px 16px 48px}
@@ -33,15 +33,17 @@ footer{margin-top:22px;color:var(--soft);font-size:15px}a{color:light-dark(#0a4f
 <div id="bar"><button id="play">Pause</button></div>
 <h1>Inside a hurricane</h1>
 <div id="parts">
-<article data-s="1"><h2>Eye</h2><p>Usually 20 to 40 miles across. Air sinks here, so skies partly clear and winds are often under 15 mph. The calm is short: the other side of the eyewall follows, with wind from the opposite direction.</p></article>
-<article data-s="2"><h2>Eyewall</h2><p>The ring of towering thunderstorms around the eye. It holds the strongest winds and the heaviest rain. Strong storms can build a second, outer eyewall that replaces the first.</p></article>
-<article data-s="3"><h2>Rainbands</h2><p>Curved bands of squalls that spiral in toward the center, with breaks between them. They bring bursts of heavy rain and gusts, and sometimes tornadoes, far from the eye.</p></article>
-<article data-s="4"><h2>Northeast quadrant</h2><p>For a storm moving north, this is the right-front side, usually the worst for wind, surge and tornadoes. Forward speed adds to the wind here: a 90 mph storm that starts moving at 10 mph has about 100 mph on its right and 80 mph on its left. If the storm heads another way, the worst side turns with it.</p></article>
-<article data-s="5"><h2>Airflow</h2><p>Warm, moist air spirals in counter-clockwise near the ocean, rises in the eyewall, and spreads out clockwise at the top of the storm. Some of it sinks and warms inside the eye.</p></article>
-<article data-s="7"><h2>The real storm: Florence</h2><p>All three real images are Hurricane Florence on September 12, 2018. It was a 125 mph hurricane by that afternoon, about 435 miles southeast of Wilmington and moving northwest, so its northeast side was its right side.</p></article>
+<article data-s="eye"><h2>Eye</h2><p>Usually 20 to 40 miles across. Air sinks here, so skies partly clear and winds are often under 15 mph. The calm is short: the other side of the eyewall follows, with wind from the opposite direction.</p></article>
+<article data-s="wall"><h2>Eyewall</h2><p>The ring of towering thunderstorms around the eye. It holds the strongest winds and the heaviest rain. Strong storms can build a second, outer eyewall that replaces the first.</p></article>
+<article data-s="band"><h2>Rainbands</h2><p>Curved bands of squalls that spiral in toward the center, with breaks between them. Rain gets heavier and lasts longer closer to the eye.</p></article>
+<article data-s="rad"><h2>Outer rainbands</h2><p>The first bands to arrive, often well ahead of the center. On radar they show up as broken lines of storms with dry gaps between. Expect quick changes: a calm break, then sudden downpours and strong gusts, then another break.</p></article>
+<article data-s="tor"><h2>Tornado threat</h2><p>Friction slows the wind near the ground while it stays strong above. That low-level wind shear lets small supercells in the outer bands rotate. Most of these tornadoes form in the right-front or northeast quadrant, often about 125 to 250 miles from the center. They are usually weak and short-lived, so warnings can be brief. Florence produced 44 tornadoes, including a deadly EF2 in Chesterfield County, Virginia.</p></article>
+<article data-s="ne"><h2>Northeast quadrant</h2><p>For a storm moving north, this is the right-front side, usually the worst for wind, surge and tornadoes. Forward speed adds to the wind here: a 90 mph storm that starts moving at 10 mph has about 100 mph on its right and 80 mph on its left. If the storm heads another way, the worst side turns with it.</p></article>
+<article data-s="air"><h2>Airflow</h2><p>Warm, moist air spirals in counter-clockwise near the ocean, rises in the eyewall, and spreads out clockwise at the top of the storm. Some of it sinks and warms inside the eye.</p></article>
+<article data-s="sat"><h2>The real storm: Florence</h2><p>All three real images are Hurricane Florence on September 12, 2018. It was a 125 mph hurricane by that afternoon, about 435 miles southeast of Wilmington and moving northwest, so its northeast side was its right side.</p></article>
 </div>
-<footer><p>The 3D cloud tops use real Florence data: NASA’s visible image for the cloud pattern and its infrared image for the height. The rain slice, lower clouds and motion are illustrated. Height and eye size are exaggerated. The visible image has extra contrast to bring out cloud detail.</p>
-<p>Images: <a href="https://science.nasa.gov/earth/earth-observatory/awesome-frightening-views-of-hurricane-florence-92744/">NASA Earth Observatory; ISS photo by Alexander Gerst, ESA/NASA</a> · <a href="https://www.earthdata.nasa.gov/engage/open-data-services-software/earthdata-developer-portal/gibs-api">NASA GIBS, Terra MODIS</a>. Facts: <a href="https://www.noaa.gov/jetstream/tropical/tropical-cyclone-introduction/tropical-cyclone-structure">NOAA JetStream</a> · <a href="https://www.aoml.noaa.gov/hrd/tcfaq/D6.html">NOAA AOML</a> · <a href="https://www.hurricanescience.org/science/science/hurricanestructure">Hurricanes: Science and Society</a>.</p></footer>
+<footer><p>The 3D cloud tops use real Florence data: NASA’s visible image for the cloud pattern and its infrared image for the height. The rain slice, radar view, tornado, lower clouds and motion are illustrated. Height and eye size are exaggerated. The visible image has extra contrast to bring out cloud detail.</p>
+<p>Images: <a href="https://science.nasa.gov/earth/earth-observatory/awesome-frightening-views-of-hurricane-florence-92744/">NASA Earth Observatory; ISS photo by Alexander Gerst, ESA/NASA</a> · <a href="https://www.earthdata.nasa.gov/engage/open-data-services-software/earthdata-developer-portal/gibs-api">NASA GIBS, Terra MODIS</a>. Facts: <a href="https://www.noaa.gov/jetstream/tropical/tropical-cyclone-introduction/tropical-cyclone-structure">NOAA JetStream</a> · <a href="https://www.aoml.noaa.gov/hrd/tcfaq/D6.html">NOAA AOML</a> · <a href="https://www.hurricanescience.org/science/science/hurricanestructure">Hurricanes: Science and Society</a>. Tornadoes: <a href="https://adapt.psu.edu/ZHANG/papers/Zhaoetal2017BAMS.pdf">Zhao et al. 2017</a> · <a href="https://repository.library.noaa.gov/view/noaa/61113/noaa_61113_DS1.pdf">IWTC-X report</a> · <a href="https://thegardenisland.com/?p=297068">NHC Florence report, via AP</a> · <a href="https://www.ncdc.noaa.gov/stormevents/eventdetails.jsp?id=786934">NOAA Storm Events</a>.</p></footer>
 </main>
 <script src="texture.js"></script><script src="storm.js"></script>
 <script>
@@ -50,24 +52,28 @@ footer{margin-top:22px;color:var(--soft);font-size:15px}a{color:light-dark(#0a4f
 const $=i=>document.getElementById(i), Q=new URLSearchParams(location.search), OBS=Q.has('obs'), REC=Q.has('rec');
 if(OBS||REC) document.documentElement.classList.add('obs');
 const W=1920,HH=1080,TAU=Math.PI*2,rad=d=>d*Math.PI/180,cl=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),ss=(a,b,x)=>{x=cl((x-a)/(b-a));return x*x*(3-2*x)},mix=(a,b,t)=>a+(b-a)*t;
-const LOOP=72;
-// start, camera [yaw, elevation, distance, target x y z], name, description
+const LOOP=96;                                           // the storm turns once every 24 s, so the loop is seamless
+// k key, t start, cam [yaw, elevation, distance, target x y z], n name, d description
 const S=[
- {t:0,   b:'Full storm',  cam:[0,31,2.38,0,-.06,.05]},
- {t:7.5, b:'Eye',         cam:[0,43,1.62,0,-.17,.10], f:0, n:'Eye', d:'Usually 20 to 40 miles wide. Sinking air, light wind, and clearer skies.'},
- {t:14.5,b:'Eyewall',     cam:[-10,31,1.56,0,-.14,.06], f:1, n:'Eyewall', d:'Towering storms around the eye. The strongest winds and heaviest rain.'},
- {t:21,  b:'Rainbands',   cam:[12,37,2.30,0,-.17,.02], f:2, n:'Rainbands', d:'Spiraling squalls with breaks between them. Some can produce tornadoes.'},
- {t:27.5,b:'Northeast quadrant', cam:[0,56,3.02,.05,.0,0], f:3, n:'Northeast quadrant', d:'Worst side of a storm moving north. Its forward speed adds to the wind and surge.'},
- {t:35,  b:'Airflow',     cam:[-8,27,2.05,0,-.16,.04], n:'Airflow', d:'Warm, moist air spirals in, rises in the eyewall, then spreads out clockwise up top.'},
- {t:42.5,b:null,          cam:[0,89.9,2.48,.552,.112,.2]},
- {t:48,  b:'Satellite',   n:'Hurricane Florence', d:'Real NASA satellite image, September 12, 2018, off the Carolinas.', cr:'NASA Terra MODIS'},
- {t:57,  b:'Infrared',    n:'Infrared', d:'Dark blue marks the coldest, highest cloud tops. The eye is much warmer.', cr:'NASA Terra MODIS'},
- {t:64.5,b:'Inside the eye', n:'Inside the eye', d:'Florence’s real eye and eyewall, seen from the International Space Station.', cr:'ESA/NASA · Alexander Gerst'}];
+ {k:'all', t:0,   b:'Full storm',  cam:[0,31,2.38,0,-.06,.05]},
+ {k:'eye', t:7.5, b:'Eye',         cam:[0,43,1.62,0,-.17,.10], n:'Eye', d:'Usually 20 to 40 miles wide. Sinking air, light wind, and clearer skies.'},
+ {k:'wall',t:15,  b:'Eyewall',     cam:[-10,31,1.56,0,-.14,.06], n:'Eyewall', d:'Towering storms around the eye. The strongest winds and heaviest rain.'},
+ {k:'band',t:22,  b:'Rainbands',   cam:[12,37,2.30,0,-.17,.02], n:'Rainbands', d:'Squalls that spiral in toward the eyewall, with breaks between them.'},
+ {k:'rad', t:29.5,b:'Outer rainbands', cam:[0,64,4.05,0,-.22,0], n:'Outer rainbands', d:'On radar: broken lines of storms far from the eye. Rain and gusts come in bursts.'},
+ {k:'tor', t:39,  b:'Tornado threat',  cam:[0,50,1.66,.62,.52,0], n:'Tornado threat', d:'Small storms can spin. Most form right and ahead of the eye, often 125 to 250 miles out.'},
+ {k:'ne',  t:50,  b:'Northeast quadrant', cam:[0,56,3.02,.05,.0,0], n:'Northeast quadrant', d:'Worst side of a storm moving north. Its forward speed adds to the wind and surge.'},
+ {k:'air', t:58.5,b:'Airflow',     cam:[-8,27,2.05,0,-.16,.04], n:'Airflow', d:'Warm, moist air spirals in, rises in the eyewall, then spreads out clockwise up top.'},
+ {k:'up',  t:66.5,b:null,          cam:[0,89.9,2.48,.552,.112,.2]},
+ {k:'sat', t:72,  b:'Satellite',   n:'Hurricane Florence', d:'Real NASA satellite image, September 12, 2018, off the Carolinas.', cr:'NASA Terra MODIS'},
+ {k:'ir',  t:81,  b:'Infrared',    n:'Infrared', d:'Dark blue marks the coldest, highest cloud tops. The eye is much warmer.', cr:'NASA Terra MODIS'},
+ {k:'iss', t:88.5,b:'Inside the eye', n:'Inside the eye', d:'Florence’s real eye and eyewall, seen from the International Space Station.', cr:'ESA/NASA · Alexander Gerst'}];
+const I={};S.forEach((s,i)=>I[s.k]=i);
+const UP=I.up, X=S[I.sat].t, RED=['ne','tor'];
 S.forEach((s,i)=>s.e=S[i+1]?S[i+1].t:LOOP);
 const seg=p=>{let i=S.length-1;while(S[i].t>p)i--;return i};
-const camAt=p=>{const i=seg(p),c=S[i].cam||S[0].cam,prev=(i?S[i-1].cam:S[0].cam)||S[0].cam,k=i===6?ss(0,4.2,p-S[i].t):ss(0,2.1,p-S[i].t);
-  const o=c.map((v,j)=>mix(prev[j],v,k));const sway=i>5?1-k:1;const nq=p<48?1-ss(26,27.5,p)*(1-ss(35,37,p)):1;o[0]+=5*Math.sin(p*TAU/24)*(i>6?0:sway)*nq;return o};
-let user=[0,0],G=null;
+const camAt=p=>{const i=seg(p),c=S[i].cam||S[0].cam,prev=(i?S[i-1].cam:S[0].cam)||S[0].cam,k=i===UP?ss(0,4.6,p-S[i].t):i===I.tor||i===I.ne?ss(0,2.8,p-S[i].t):ss(0,2.1,p-S[i].t);
+  const o=c.map((v,j)=>mix(prev[j],v,k));const nq=1-ss(S[I.rad].t-1.5,S[I.rad].t,p)*(1-ss(S[I.air].t,S[I.air].t+2,p));o[0]+=5*Math.sin(p*TAU/24)*(i>UP?0:i===UP?1-k:1)*nq;return o};
+let user=[0,0],G=null,Tx=0;                                // Tx: extra radar time while a radar part is held
 function pose(p){
   let [yaw,el,d,...tg]=camAt(p);yaw=rad(yaw+user[0]);el=rad(cl(el+user[1],8,89.9));
   const f=[-Math.sin(yaw)*Math.cos(el),Math.cos(yaw)*Math.cos(el),-Math.sin(el)],r=[Math.cos(yaw),Math.sin(yaw),0],
@@ -75,7 +81,8 @@ function pose(p){
   return {eye:f.map((v,k)=>tg[k]-v*d),r,u,f,lens:[L*16/9,L],L};
 }
 const proj=(c,q)=>{const v=q.map((x,k)=>x-c.eye[k]),D=(a)=>a[0]*v[0]+a[1]*v[1]+a[2]*v[2],z=D(c.f);return[960+D(c.r)/z/c.L*540,540-D(c.u)/z/c.L*540]};
-const cutAt=p=>.90*ss(1.4,3.4,p)*(1-ss(42.7,45.6,p));
+const cutAt=p=>.90*ss(1.4,3.4,p)*(1-ss(S[UP].t+.2,S[UP].t+3.4,p));
+const ppiAt=p=>ss(S[I.rad].t+.6,S[I.rad].t+2.4,p)*(1-ss(S[I.ne].t+.3,S[I.ne].t+2.2,p));
 const fade=(p,a,b,i=.6,o=.5)=>ss(a,a+i,p)*(1-ss(b-o,b,p));
 const imgs={};let g;
 const F=(w,s)=>g.font=`${w} ${s}px 'Barlow CWG',Barlow,'Arial Narrow',sans-serif`;
@@ -99,8 +106,22 @@ function flow(c,path,n,T,sp,len,col,w,a){                  // n arrows travellin
     arrow(pts,col,w,a*ss(0,.12,h)*(1-ss(1,1+len,h)))}
 }
 const pol=(r,th,z)=>[r*Math.cos(th),r*Math.sin(th),z*.3];
+// the outer cells, placed with the same arithmetic as the radar shader
+const cell=(k,c,Tr)=>{const th=c*TAU/9;const r=Math.exp((k*TAU/3-th)/6),az=th+.0873*Tr;return{r,az,u:-.034,v:.019}};
+function cells(Tr){const o=[];for(let c=-40;c<60;c++)for(let k=-12;k<20;k++){const q=cell(k,c,Tr);if(Math.abs(c*TAU/9)<=Math.PI+.01&&q.r>.78&&q.r<1.36)o.push(q)}return o}
+const hookAt=q=>{const r=q.r+q.v,az=q.az+q.u/q.r;return[r*Math.cos(az),r*Math.sin(az)]};
+function spin(c,[x,y],T,o,R){                               // counter-clockwise swirl laid on the map
+  for(let i=0;i<2;i++){const pts=[];for(let k=0;k<=16;k++){const a=T*3.2+i*Math.PI+k/16*2.1;pts.push(proj(c,[x+R*Math.cos(a),y+R*Math.sin(a),.004]))}arrow(pts,'#fff',7,o)}}
+function funnel(c,[x,y],T,o){                               // illustrated tornado
+  if(o<=0)return;g.save();g.globalAlpha=o;const N=26,L=[],Rr=[];let top,bot;
+  for(let i=0;i<=N;i++){const s=i/N,z=s*.165,w=.006+.044*Math.pow(s,1.7),sx=.012*Math.sin(s*4-T*1.6)*(1-s*.4);const m=proj(c,[x+sx,y,z]),e=proj(c,[x+sx+w,y,z]),h=e[0]-m[0];L.push([m[0]-h,m[1],h]);Rr.push([m[0]+h,m[1]]);if(!i)bot=[m[0],m[1],h];top=[m[0],m[1],h]}
+  const gr=g.createLinearGradient(bot[0]-top[2],0,bot[0]+top[2],0);gr.addColorStop(0,'#f4f7fb');gr.addColorStop(.45,'#a9b4c4');gr.addColorStop(1,'#4d5970');
+  g.fillStyle='rgba(60,50,45,.55)';g.beginPath();g.ellipse(bot[0],bot[1],34+4*Math.sin(T*9),13,0,0,TAU);g.fill();
+  g.shadowColor='rgba(3,15,45,.7)';g.shadowBlur=16;g.fillStyle=gr;g.beginPath();L.forEach((q,i)=>g[i?'lineTo':'moveTo'](q[0],q[1]));g.ellipse(top[0],top[1],top[2],top[2]*.34,0,Math.PI,0);Rr.slice().reverse().forEach(q=>g.lineTo(q[0],q[1]));g.closePath();g.fill();g.shadowBlur=0;
+  g.lineWidth=2.5;g.strokeStyle='rgba(255,255,255,.55)';for(let i=2;i<=N;i+=3){const q=L[i],f=(T*1.7+i*.21)%1;g.beginPath();g.ellipse(q[0]+q[2],q[1],q[2],q[2]*.34,0,Math.PI*(1-f)*.9,Math.PI*(1-f)*.9+.8);g.stroke()}
+  g.restore()}
 function overlay3d(p,T,a){
-  const c=pose(p),cut=cutAt(p),i=seg(p),A=(k)=>a*fade(p,S[k].t+1.2,S[k].e+.3);
+  const c=pose(p),cut=cutAt(p),i=seg(p),A=(k)=>a*fade(p,S[I[k]].t+1.2,S[I[k]].e+.3);
   const E=Math.PI*1.5+cut, Wf=Math.PI*1.5-cut;               // azimuth of the right and left cut faces
   let o=a*fade(p,3.1,8);
   if(o>0){
@@ -109,17 +130,23 @@ function overlay3d(p,T,a){
     tag(300,360,...proj(c,pol(.84,Wf-.22,.40)),'Rainbands',o);
     tag(1420,250,...proj(c,pol(.62,.8,.75)),'Northeast quadrant',o,'#c8321e');
   }
-  o=A(1);if(o>0){const L=proj(c,[-.085,0,.0]),R=proj(c,[.085,0,.0]),y=(L[1]+R[1])/2+26;
+  o=A('eye');if(o>0){const L=proj(c,[-.085,0,.0]),R=proj(c,[.085,0,.0]),y=(L[1]+R[1])/2+26;
     flow(c,s=>[0,.03,.29-.24*s],2,T,.22,.4,'#8fd0ff',13,o);
     g.save();g.globalAlpha=o;g.strokeStyle='#fff';g.lineWidth=5;g.beginPath();g.moveTo(L[0],y);g.lineTo(R[0],y);g.moveTo(L[0],y-15);g.lineTo(L[0],y+15);g.moveTo(R[0],y-15);g.lineTo(R[0],y+15);g.stroke();
     F(800,42);g.fillStyle='#fff';g.textAlign='center';g.shadowColor='#041433';g.shadowBlur=10;g.fillText('20–40 mi',(L[0]+R[0])/2,y+56);g.restore()}
-  o=A(2);if(o>0)for(let k=0;k<2;k++)flow(c,s=>pol(.25,-.5+k*2.1+s*2.1,1.0),1,T+k*1.2,.30,.42,'#fff',13,o);
-  o=A(4);if(o>0){
+  o=A('wall');if(o>0)for(let k=0;k<2;k++)flow(c,s=>pol(.25,-.5+k*2.1+s*2.1,1.0),1,T+k*1.2,.30,.42,'#fff',13,o);
+  o=A('ne');if(o>0){
     for(const q of[.42,.66,.88])flow(c,s=>pol(q,-.15+s*1.75,.95),2,T,.26-.1*q,.28,'#ffd23b',11,o);
     const x=250,y=560;g.save();g.globalAlpha=o;F(800,40);g.fillStyle='#fff';g.textAlign='center';g.shadowColor='#041433';g.shadowBlur=10;g.fillText('Storm motion',x,y+60);g.restore();
     arrow(Array.from({length:12},(_,k)=>[x,y-k*15-8*Math.sin(T*2.6)]),'#fff',24,o);
     tag(1600,300,...proj(c,pol(.86,.72,.75)),'Highest risk',o,'#c8321e')}
-  o=A(5);if(o>0){
+  o=A('rad');if(o>0){const Tr=p-S[I.rad].t+Tx;const oa=.30,on=Math.round((oa-.0873*Tr+6*Math.log(1.02))/(TAU/3));tag(1610,300,...proj(c,pol(Math.exp((on*TAU/3-oa+.0873*Tr)/6),oa,0)),'Outer bands',o);tag(400,330,...proj(c,pol(.36,2.7,0)),'Inner bands',o);tag(400,600,...proj(c,pol(.14,3.3,0)),'Eyewall',o)}
+  o=A('tor');if(o>0){const Tr=p-S[I.rad].t+Tx,in1=o*ss(S[I.tor].t+2.6,S[I.tor].t+3.6,p);
+    const V=cells(Tr).map(q=>({...q,h:hookAt(q),z:((q.az%TAU)+TAU)%TAU})).filter(q=>q.z>.02&&q.z<1.75);
+    let best=null,bw=0;for(const q of V){const w=ss(.22,.38,q.z)*(1-ss(.98,1.14,q.z));spin(c,q.h,T,in1*.9*ss(.05,.2,q.z)*(1-ss(1.3,1.5,q.z)),.045);if(w>bw&&q.r>.84&&q.r<1.2){bw=w;best=q}}
+    if(best){funnel(c,best.h,T,in1*bw);const b=proj(c,[best.h[0],best.h[1],.05]);const left=b[0]>1250;tag(b[0]+(left?-330:330),cl(b[1]-70,200,760),b[0]+(left?-34:34),b[1],'Rotating cell',in1*bw,'#c8321e')}
+    g.save();g.globalAlpha=in1;g.fillStyle='rgba(4,20,51,.86)';rr(62,170,296,330,14);g.fill();F(800,40);g.fillStyle='#fff';g.textAlign='center';g.shadowColor='#041433';g.shadowBlur=10;g.fillText('Storm motion',210,470);g.restore();arrow(Array.from({length:12},(_,k)=>[210,410-k*13-7*Math.sin(T*2.6)]),'#fff',22,in1)}
+  o=A('air');if(o>0){
     for(let k=0;k<5;k++){const t1=Wf+.35+k*(2*cut-.4)/4;flow(c,s=>{const r=1.25*Math.pow(.18/1.25,s),th=t1-1.25*(1-s);return r<1.02&&Math.abs(th-Math.PI*1.5)>cut-.04?null:pol(r,th,.03)},2,T+k*.9,.16,.3,'#ffb43b',12,o)}
     for(const [f,s1] of[[Wf,1],[E,-1]])flow(c,s=>{const u=cl(s/.42),v=cl((s-.42)/.58);return pol(.155+.045*u+.62*v,f+s1*.03,.06+.80*u+.10*Math.sin(v*1.6)-.22*v*v)},2,T,.17,.26,'#ff5a3c',14,o);
     for(let k=0;k<5;k++)flow(c,s=>pol(.42+.72*s,.15+k*.72+.15*s-.95*s*s,1.02-.22*s),1,T+k*1.3,.17,.36,'#e9f6ff',11,o);
@@ -129,12 +156,12 @@ function overlay3d(p,T,a){
 const EX=590,EY=600;
 function picture(k,ex,ey,s,a){if(a<=0||!imgs[k])return;const m=imgs[k];g.globalAlpha=a;g.drawImage(m,EX-ex*s,EY-ey*s,m.width*s,m.height*s);g.globalAlpha=1}
 function photos(p){
-  const s=mix(.875,1.145,ss(48.5,58.5,p)), a=ss(47.2,48.6,p)*(1-ss(71,72,p));
+  const s=mix(.875,1.145,ss(X+.5,X+10.5,p)), a=ss(X-.8,X+.6,p)*(1-ss(LOOP-1,LOOP,p));
   if(a<=0)return 0;
-  if(p<58.5)picture('visible',674,797,s,a);
-  picture('infrared',426,394,s*1.616*mix(1,1.10,ss(58,65,p)),a*ss(57,58.2,p)*(p<66?1:0));
-  if(p>64.4){const m=imgs.eye,k=mix(1.30,1.46,ss(64.5,72,p)),q=a*ss(64.5,65.6,p);if(m){g.globalAlpha=q;g.drawImage(m,960-m.width*k*.52,560-m.height*k*.52,m.width*k,m.height*k);g.globalAlpha=1}}
-  let o=fade(p,49.6,57);
+  if(p<X+10.5)picture('visible',674,797,s,a);
+  picture('infrared',426,394,s*1.616*mix(1,1.10,ss(X+10,X+17,p)),a*ss(X+9,X+10.2,p)*(p<X+18?1:0));
+  if(p>X+16.4){const m=imgs.eye,k=mix(1.30,1.46,ss(X+16.5,LOOP,p)),q=a*ss(X+16.5,X+17.6,p);if(m){g.globalAlpha=q;g.drawImage(m,960-m.width*k*.52,560-m.height*k*.52,m.width*k,m.height*k);g.globalAlpha=1}}
+  let o=fade(p,X+1.6,X+9);
   if(o>0){const X=(x,y)=>[EX+(x-674)*s,EY+(y-797)*s],R=560*s;
     g.save();g.globalAlpha=o*.30;g.fillStyle='#ff4a2a';g.beginPath();g.moveTo(EX,EY);g.arc(EX,EY,R,-Math.PI/2,0);g.closePath();g.fill();
     g.globalAlpha=o;g.strokeStyle='#fff';g.lineWidth=4;g.stroke();g.restore();
@@ -151,32 +178,32 @@ function caption(s,a){
   const words=s.d.split(' '),lines=[''];const max=Math.min(820,g.measureText(s.d).width*.56+40);for(const w of words){const q=lines[lines.length-1];if(g.measureText(q+' '+w).width>max)lines.push(w);else lines[lines.length-1]=q?q+' '+w:w}
   const dw=Math.max(...lines.map(l=>g.measureText(l).width))+72,x=(W-nw-dw)/2,y=892,h=132;
   g.shadowColor='rgba(3,15,45,.55)';g.shadowBlur=22;g.fillStyle='#fff';rr(x,y,nw+dw,h,14);g.fill();g.shadowBlur=0;
-  g.fillStyle=s.f===3?'#c8321e':'#0a4fc0';g.beginPath();g.roundRect(x,y,nw,h,[14,0,0,14]);g.fill();
+  g.fillStyle=RED.includes(s.k)?'#c8321e':'#0a4fc0';g.beginPath();g.roundRect(x,y,nw,h,[14,0,0,14]);g.fill();
   g.fillStyle='#fff';g.textBaseline='middle';F(800,58);g.fillText(s.n,x+36,y+h/2+3);
   g.fillStyle='#0b2550';F(700,40);lines.forEach((l,i)=>g.fillText(l,x+nw+36,y+h/2+2+(i-(lines.length-1)/2)*47));g.restore();
 }
 function frame(p,T,scale){
-  const i=seg(p),pic=p>=48.6&&p<=71;
-  if(G&&!pic){const c=pose(p),foc=[0,0,0,0];for(const k of[1,2,3,4])foc[S[k].f]=fade(p,S[k].t+.5,S[k].e+.4,.9,.9);
-    G({...c,T,cut:cutAt(p),foc,radar:1},scale)}
+  const i=seg(p),pic=p>=X+.6&&p<=LOOP-1;
+  if(G&&!pic){const c=pose(p),foc=[0,0,0,0];['eye','wall','band','ne'].forEach((k,j)=>foc[j]=fade(p,S[I[k]].t+(k==='ne'?1.6:.5),S[I[k]].e+.4,.9,.9));
+    G({...c,T,cut:cutAt(p),foc,radar:1,ppi:ppiAt(p),Tr:p-S[I.rad].t+Tx},scale)}
   g.setTransform(ov.width/W,0,0,ov.height/HH,0,0);g.clearRect(0,0,W,HH);
   const a=photos(p);if(a<1)overlay3d(p,T,1-a);
   let gr=g.createLinearGradient(0,0,W,0);gr.addColorStop(0,'#062a66');gr.addColorStop(1,'#0f56c8');g.fillStyle=gr;g.fillRect(0,0,W,118);g.fillStyle='#4a90f0';g.fillRect(0,118,W,7);
   F(800,74);g.fillStyle='#fff';g.textAlign='left';g.textBaseline='middle';g.fillText('INSIDE A HURRICANE',44,64);
   if(imgs.logo)g.drawImage(imgs.logo,W-44-155,8,155,102);
   caption(S[i],fade(p,S[i].t+.5,S[i].e+.1,.6,.5));
-  const cr=S[i].cr||(i<6?'3D model from NASA imagery · not to scale':'');
-  if(cr){g.save();g.globalAlpha=.9*fade(p,i<6?1:S[i].t+.5,i<6?42.5:S[i].e,.5,.4);F(600,24);g.textAlign='right';g.fillStyle='#fff';const cw=g.measureText(cr).width;g.fillStyle='rgba(4,20,51,.72)';rr(W-cw-40,HH-46,cw+28,36,7);g.fill();g.fillStyle='#fff';g.fillText(cr,W-26,HH-26);g.restore()}
+  const cr=S[i].cr||(i===I.rad||i===I.tor?'Simulated radar · not to scale':i<UP?'3D model from NASA imagery · not to scale':'');
+  if(cr){g.save();g.globalAlpha=.9*fade(p,i<UP?1:S[i].t+.5,i<UP?S[UP].t:S[i].e,.5,.4);F(600,24);g.textAlign='right';g.fillStyle='#fff';const cw=g.measureText(cr).width;g.fillStyle='rgba(4,20,51,.72)';rr(W-cw-40,HH-46,cw+28,36,7);g.fill();g.fillStyle='#fff';g.fillText(cr,W-26,HH-26);g.restore()}
 }
 const cv=$('gl'),ov=$('ov');g=ov.getContext('2d');
 // playback: p is the place in the story, off keeps the storm turning while one part is held
 let p=0,off=0,hold=-1,playing=true,last=0,scale=.5,slow=0,cur=-2;
 const still=!OBS&&matchMedia('(prefers-reduced-motion:reduce)').matches;
-const btns=S.map((s,i)=>{if(!s.b)return null;const b=document.createElement('button');b.id='part-'+i;b.textContent=s.b;b.onclick=()=>{hold=i;p=s.t+(i?.01:0);user=[0,0];playing=true;ui()};$('bar').append(b);return b});
+const btns=S.map((s,i)=>{if(!s.b)return null;const b=document.createElement('button');b.id='part-'+i;b.textContent=s.b;b.onclick=()=>{hold=i;Tx=0;p=s.t+(i?.01:0);user=[0,0];playing=true;ui()};$('bar').append(b);return b});
 function ui(){const i=hold>=0?hold:seg(p);cur=i;btns.forEach((b,k)=>b&&b.setAttribute('aria-pressed',k===hold));$('play').textContent=hold>=0?'Play all':playing?'Pause':'Play';
-  document.querySelectorAll('article').forEach(e=>e.classList.toggle('on',+e.dataset.s===i||(+e.dataset.s===7&&i>6)))}
-$('play').onclick=()=>{if(hold>=0){hold=-1;playing=true}else playing=!playing;ui()};
-document.querySelectorAll('article').forEach(e=>{e.style.cursor='pointer';e.onclick=ev=>{if(!ev.target.closest('a')){btns[+e.dataset.s].click();$('stage').scrollIntoView({behavior:still?'auto':'smooth',block:'nearest'})}}});
+  document.querySelectorAll('article').forEach(e=>e.classList.toggle('on',e.dataset.s===S[i].k||(e.dataset.s==='sat'&&i>=UP)))}
+$('play').onclick=()=>{if(hold>=0){hold=-1;Tx=0;playing=true}else playing=!playing;ui()};
+document.querySelectorAll('article').forEach(e=>{e.style.cursor='pointer';e.onclick=ev=>{if(!ev.target.closest('a')){btns[I[e.dataset.s]].click();$('stage').scrollIntoView({behavior:still?'auto':'smooth',block:'nearest'})}}});
 let dr=null;const st=$('stage');
 st.onpointerdown=e=>{dr=[e.clientX,e.clientY,...user];st.setPointerCapture(e.pointerId)};
 st.onpointermove=e=>{if(dr){const k=140/st.clientWidth;user=[dr[2]-(e.clientX-dr[0])*k,cl(dr[3]+(e.clientY-dr[1])*k*.6,-25,45)]}};
@@ -186,8 +213,8 @@ function tick(n){
   requestAnimationFrame(tick);const dt=Math.min(.1,(n-last)/1000);
   if(last&&!REC){const ms=n-last;slow=slow*.92+ms*.08;if(slow>40&&scale>.28){scale-=.02;slow=30}else if(slow<19&&scale<.62)scale+=.004}
   last=n;if(!playing&&!dr)return;
-  if(playing){p+=dt;if(hold>=0){const m=S[hold].e-.75;if(p>m){off+=p-m;p=m}}else if(p>=LOOP)p-=LOOP;
-    if(p>49&&p<70&&hold<0)off=0;if(p>46&&p<71)user=[0,0]}
+  if(playing){p+=dt;if(hold>=0){const m=S[hold].e-.75;if(p>m){off+=p-m;Tx+=p-m;p=m}}else if(p>=LOOP)p-=LOOP;
+    if(p>X+1&&p<LOOP-2&&hold<0)off=0;if(p>X-2&&p<LOOP-1)user=[0,0]}
   if(cur!==(hold>=0?hold:seg(p)))ui();
   frame(p,p+off,scale);
 }
@@ -198,7 +225,11 @@ const load=(k,u)=>new Promise(r=>{const m=new Image;m.onload=()=>{imgs[k]=m;r(m)
   size();new ResizeObserver(size).observe(st);
   try{G=Storm(cv,sat)}catch(e){console.error(e)}
   $('msg').remove();
-  if(!G){p=48.7;hold=7;cv.style.background='#0a2a5c'}
+  if(!G&&!REC){                                             // no WebGL 2 here: play the recorded version instead
+    const v=Object.assign(document.createElement('video'),{src:'hurricane.mp4',muted:true,loop:true,autoplay:!still,playsInline:true});
+    v.style.cssText='position:absolute;inset:0;width:100%;height:100%';st.append(v);v.play().catch(()=>0);
+    btns.forEach((b,i)=>b&&(b.onclick=()=>{v.currentTime=S[i].t+(i?1.2:3.6);v.play()}));
+    $('play').onclick=()=>{v.paused?v.play():v.pause()};v.onplay=v.onpause=()=>$('play').textContent=v.paused?'Play':'Pause';return}
   if(REC){window.shot=(q,s)=>{size();frame(q,q,s);const c=shot.c||(shot.c=Object.assign(document.createElement('canvas'),{width:W,height:HH})),x=c.getContext('2d');x.drawImage(cv,0,0);x.drawImage(ov,0,0);return c.toDataURL('image/jpeg',.93)};window.ready=1;return}
   if(still){p=5.5;playing=false;frame(p,p,.5)}
   ui();requestAnimationFrame(tick);
