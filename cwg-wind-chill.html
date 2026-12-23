@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
 <title>CWG Wind Chill Chart</title>
 <!-- Created by Ricky Matthews (@wxrjm). Live obs: Iowa Environmental Mesonet ASOS/AWOS feed (no API key).
      Options:  ?state=VA   ?station=CLT   ?obs (hides the controls and follows the coldest station) -->
@@ -31,7 +32,7 @@ section{border-radius:1.2rem;background:#fff}
 #note.fb{background:#fff;color:#4a0648;padding:.1rem 1rem;border-radius:.5rem}
 /* chart */
 #chart{grid-area:chart;padding:1rem;display:flex;flex-direction:column;gap:.8rem}
-#scroll{overflow-x:auto;flex:1;display:flex}
+#scroll{overflow:auto hidden;flex:1;display:flex}
 #grid{flex:1;display:grid;gap:2px;grid-auto-rows:minmax(3.4rem,1fr)}
 #grid.wide{min-width:58rem}
 #grid>*{display:grid;place-items:center;font-variant-numeric:tabular-nums;font-size:1.45rem;line-height:1}
@@ -76,8 +77,8 @@ section{border-radius:1.2rem;background:#fff}
   header{padding:1rem 2.2rem}h1{font-size:5rem}#stamp{font-size:2rem;margin-top:.3rem}header img{height:8.6rem}
   main{flex:1;min-height:0;grid-template-columns:minmax(0,1fr) 38rem;grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"chart now" "chart obs" "dials obs"}
   #now{padding:1.6rem 2rem;gap:0 2rem;min-height:22rem;align-content:center}#big{font-size:10.5rem}#who{font-size:3rem}#det{font-size:2.1rem}#note{font-size:2rem}
-  #grid{gap:.3rem;grid-auto-rows:minmax(0,1fr)}#grid.wide{min-width:0}#grid>*{font-size:2.5rem}#grid.wide>*{font-size:2.1rem}
-  .corner{font-size:1.4rem!important}.c.on{font-size:3rem!important}#grid.wide .c.on{font-size:2.5rem!important}
+  #scroll{overflow:visible;min-height:0}#grid{gap:.3rem;grid-auto-rows:minmax(0,1fr)}#grid.wide{min-width:0}#grid>*{font-size:2.5rem}#grid.wide>*{font-size:2.1rem}
+  .corner{font-size:1.4rem!important}.c.on{font-size:2.6rem!important}#grid.wide .c.on{font-size:2.2rem!important}
   #foot{font-size:1.8rem}.seg button{min-height:3.6rem}
   #list{overflow-y:auto;flex:1;min-height:0;scrollbar-width:thin}
   #pick select,#pick input,#pick button{height:4.4rem;font-size:1.7rem}
@@ -176,7 +177,7 @@ function parse(j){
     if(typeof d.tmpf!=='number'||typeof d.sknt!=='number')continue;
     const at=new Date(d.utc_valid); if(!(Date.now()-at<MAX_AGE_MIN*6e4))continue;
     const t=d.tmpf, v=d.sknt*1.15078, wc=chill(t,v);
-    out.push({id:d.station,name:(NAMES[d.station]||tidy(d.name))+(d.state?', '+d.state:''),t,v,wc,feel:wc??t,
+    out.push({id:d.station,name:(NAMES[d.station]||tidy(d.name)).replace(/ (NC|SC)$/,'')+(d.state?', '+d.state:''),t,v,wc,feel:wc??t,
       dir:d.sknt&&typeof d.drct==='number'?DIR[Math.round(d.drct/45)%8]:'',time:at.toLocaleTimeString('en-US',{timeZone:'America/New_York',hour:'numeric',minute:'2-digit'})+' ET'});
   }
   return out.sort((a,b)=>a.feel-b.feel);
