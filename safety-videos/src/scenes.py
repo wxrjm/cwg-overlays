@@ -424,6 +424,69 @@ def S4(g,t,d):
     if n>.4: g.text(str(math.ceil(n-.001)),cx,cy+48,190*p,NAVY,1,.5); g.text('MIN',cx,cy+112,52,BLUE,1,.5)
     else: badge(g,cx,cy,150,True,pop(t,6.05))
     flash(g,t,1.3,.35)
+# hail hits: time, x, y of the first impact, sideways speed after it, kind
+HAIL=[(5.35,1035,1000,60,'g'),(5.75,1330,498,-250,'r'),(6.3,1865,1010,-70,'g'),(6.75,1345,600,-210,'w'),(7.25,1640,772,230,'h'),(7.7,1560,580,240,'w'),(8.1,1050,1015,50,'g'),(8.55,1450,632,-190,'w'),(9.05,1500,498,300,'r'),(9.3,1850,1000,-60,'g')]
+@functools.lru_cache(None)
+def hpath(i):
+    """bounce each stone: first impact, then hood or road, losing energy every time"""
+    t0,x,y,vx,k=HAIL[i]; R=21+i%3*3; gy=[1012,1036,1024][i%3]; vy=-(520 if k!='g' else 430); P=[]; dt=1/240; n=0; y-=R
+    for s in range(int(2.6/dt)):
+        P.append((x,y,s*dt)); vy+=1700*dt; x+=vx*dt; ny=y+vy*dt
+        for sy,ok in ((772-R,abs(x-1442)<352),(gy-R,True)):
+            if vy>0 and y<=sy<ny and ok: ny=sy; vy=-vy*.52; vx*=.86; n+=1; vy=0 if abs(vy)<60 else vy
+        y=min(ny,gy-R)
+    return P,R
+def crackweb(g,x,y,k,seed,size):
+    r=random.Random(seed); n=13; an=[2*math.pi*(i+r.uniform(-.3,.3))/n for i in range(n)]; ln=[size*r.uniform(.65,1.15)*k for _ in an]; jit=[r.uniform(-.09,.09) for _ in an]
+    pt=lambda i,f:(x+math.cos(an[i%n]+jit[i%n]*f*2)*ln[i%n]*f,y+math.sin(an[i%n]+jit[i%n]*f*2)*ln[i%n]*f*.85)
+    for i in range(n): g.line([(x,y),pt(i,.35),pt(i,.7),pt(i,1)],3.4,WHITE,.95)
+    for f in (.16,.34,.56,.8): g.line([pt(i,f*(1+.12*((i*7)%3-1))) for i in range(n+1)],2.4,WHITE,.8)
+    g.circ(x,y,9*k,WHITE,.9)
+def hailcar(g,t):
+    cx=1442; red='#e2492f'; dk=mix(red,'#000000',.25); c=g.c
+    hits=[h for h in HAIL if h[4]!='g' and t>=h[0]]; jolt=sum(7*math.exp(-(t-h[0])*11)*math.cos((t-h[0])*42) for h in hits)
+    g.ell(cx,1034,440,20,'#000000',.3)
+    for s in (-1,1): g.rect(cx+s*300-50,900,100,134,'#15171d',1,22)
+    c.save(); c.translate(0,jolt); P=lambda *q:[(cx+a,b) for a,b in q]
+    def shape(p,col,w=26): c.new_path(); [c.line_to(*q) for q in p]; c.close_path(); g.col(col); c.fill_preserve(); c.set_line_width(w); c.stroke()
+    shape(P((-196,512),(196,512),(300,700),(-300,700)),red,30)                                  # cabin
+    for s in (-1,1): g.line([(cx+s*300,680),(cx+s*352,668)],14,dk); g.rect(cx+s*376-34,640,68,46,red,1,16)   # mirrors
+    glass=P((-184,524),(184,524),(276,692),(-276,692)); c.new_path(); [c.line_to(*q) for q in glass]; c.close_path()
+    gr=cairo.LinearGradient(0,524,0,692); gr.add_color_stop_rgb(0,*rgb('#7f9cc0')); gr.add_color_stop_rgb(1,*rgb('#bcd6f2')); c.set_source(gr); c.fill()
+    c.save(); c.new_path(); [c.line_to(*q) for q in glass]; c.close_path(); c.clip()
+    for s in (-1,1): g.rect(cx+s*118-52,606,104,120,'#3a4c70',.75,26); g.rect(cx+s*118-28,572,56,44,'#3a4c70',.75,14)
+    g.poly(P((-120,520),(-60,520),(-150,700),(-215,700)),WHITE,.16)
+    ws=[h for h in HAIL if h[4]=='w']; third=ws[2][0]
+    for i,(h,size) in enumerate(zip(ws,(105,165,330))):
+        if t>=h[0]: crackweb(g,h[1],h[2],out(t,h[0],.22),5+i,size)
+    if t>=third:                                                                                # the glass gives way
+        k=out(t,third,.18); r=random.Random(2); H_=[(1450+math.cos(a*.524)*92*k*r.uniform(.7,1.2),628+math.sin(a*.524)*54*k*r.uniform(.7,1.2)) for a in range(12)]
+        g.poly(H_,'#101a30'); g.line(H_+H_[:1],5,WHITE,.95)
+    c.restore()
+    shape(P((-316,722),(316,722),(368,800),(-368,800)),mix(red,'#ffffff',.08),30)                 # hood
+    g.line(P((-150,722),(-190,808)),5,dk); g.line(P((150,722),(190,808)),5,dk)
+    g.rect(cx-392,796,784,164,red,1,44); g.rect(cx-392,908,784,64,dk,1,28)
+    g.rect(cx-170,832,340,62,'#22283a',1,16); [g.rect(cx-150,846+j*17,300,5,'#5b6474') for j in range(3)]
+    for s in (-1,1): g.rect(cx+s*285-76,824,152,68,'#fff3c4',1,28); g.rect(cx+s*285-60,836,120,26,WHITE,.8,13); g.rect(cx+s*300-34,926,68,22,AMBER,1,10)
+    c.restore()
+    if t>=third and t-third<1.5:                                                                 # shards
+        r=random.Random(6); q=t-third
+        for j in range(24):
+            vx,vy=r.uniform(-420,420),r.uniform(-560,-80); X=1450+vx*q; Y=630+vy*q+850*q*q
+            if Y<1050: c.save(); c.translate(X,Y); c.rotate(q*r.uniform(-9,9)); s=r.uniform(8,20); g.poly([(-s,-s*.4),(s,-s*.2),(s*.1,s*.8)],'#dcebfa',.95); c.restore()
+    for i,h in enumerate(HAIL):
+        q=t-h[0]; path,R=hpath(i)
+        if q<-.42 or q>=2.55: continue
+        if q<0: X,Y=h[1]-h[3]*.25*q*0+q*-60*-1,h[2]-R+q*1700; a=1
+        else: X,Y,_=path[int(q*240)]; a=1-ss(q,2.2,2.55)
+        if q<0: g.line([(X,Y-90),(X,Y-24)],R*.9,WHITE,.22)
+        if 0<=q<.22: c.new_path(); c.arc(h[1],h[2],20+q*260,0,7); g.col(WHITE,.7*(1-q/.22)); c.set_line_width(6); c.stroke()
+        g.circ(X,Y,R,'#c9dcf0',a); g.circ(X-R*.12,Y-R*.12,R*.78,'#e4effa',a); g.circ(X-R*.3,Y-R*.32,R*.36,WHITE,a)
+    k=pop(t,5.2)                                                                                 # label and size comparison
+    if k>0:
+        c.save(); c.translate(1442,300); c.scale(max(k,.01),max(k,.01)); g.rect(-440,-80,880,160,WHITE,1,18); g.rect(-440,-80,20,160,AMBER); g.text('1+ INCH',-388,36,100,NAVY)
+        g.circ(140,0,60,'#9aa3b2'); [g.line([(140+math.cos(a_*.13)*55,math.sin(a_*.13)*55),(140+math.cos(a_*.13)*60,math.sin(a_*.13)*60)],2.5,'#6b7488') for a_ in range(48)]; g.circ(140,0,51,'#c3cad6'); g.text('25¢',140,15,40,'#5b6474',1,.5)
+        g.text('=',242,24,66,NAVY,1,.5); g.circ(344,0,61,'#c9dcf0'); g.circ(337,-7,46,'#e4effa'); g.circ(328,-17,22,WHITE); c.restore()
 def S5(g,t,d):
     g.img(sky('#1c2944','#435878','#7f8f9b'),0,0); g.img(clouds(2600,470,'#222d46',51,66,90,180,'#3d4c69'),-t*90,50); ground(g,880,'#3b6f4c','#254a36')
     gust=.62+.38*math.sin(t*2.3)*math.sin(t*1.1+1); gust=cl(gust,.35,1)*ss(t,.3,1.6)
@@ -441,22 +504,10 @@ def S5(g,t,d):
     # RIGHT: hail
     if k>0:
         x0=lerp(W+20,964,k); g.c.save(); g.c.new_path(); g.c.rectangle(x0,150,W-x0,930); g.c.clip(); g.c.translate(x0-964,0)
-        g.img(sky('#24344f','#50688a','#93a3ad'),0,0); g.img(clouds(2600,470,'#28344e',41,66,90,180,'#465573'),-t*24-300,50); ground(g,880,'#3b6f4c','#254a36'); g.rect(964,900,W,H,'#3a3f4c'); car(g,1445,985,640,'#e2492f',driver=False)
-        r=random.Random(14)
-        for i in range(70):
-            X=r.uniform(975,1910); R=r.uniform(9,17); T=.62; p=r.uniform(0,1.3); q=((t+p)%1.3)
-            oncar=1190<X<1690; gy=(985-640*.325 if 1320<X<1560 else 985-640*.2) if oncar else r.uniform(925,1060)
-            if q<T: y=lerp(150,gy-R,q/T)
-            else: u=q-T; y=gy-R-330*u+1150*u*u; X+=u*r.uniform(-150,150); 
-            if q>=T and y>gy+(60 if oncar else 0): continue
-            g.circ(X,y,R,'#dcebfa'); g.circ(X-R*.3,y-R*.3,R*.4,WHITE)
-        k2=pop(t,5.6)   # quarter vs hail
-        if k2>0:
-            g.c.save(); g.c.translate(1442,560); g.c.scale(max(k2,.01),max(k2,.01)); g.rect(-250,-120,500,240,WHITE,1,24)
-            g.circ(-118,0,86,'#9aa3b2'); [g.line([(-118+math.cos(a*.105)*80,math.sin(a*.105)*80),(-118+math.cos(a*.105)*86,math.sin(a*.105)*86)],3,'#6b7488') for a in range(60)]; g.circ(-118,0,74,'#c3cad6'); g.text('25¢',-118,22,58,'#5b6474',1,.5)
-            g.circ(118,0,88,'#cfe2f5'); g.circ(110,-8,66,'#e2eefa'); g.circ(100,-20,38,WHITE); g.text('=',0,26,72,NAVY,1,.5); g.c.restore()
+        g.img(sky('#24344f','#50688a','#93a3ad'),0,0); g.img(clouds(2600,470,'#28344e',41,66,90,180,'#465573'),-t*24-300,50); ground(g,880,'#3b6f4c','#254a36'); g.rect(964,930,W,H,'#3a3f4c')
+        hailcar(g,t)
         g.c.restore(); g.rect(x0-8,150,16,930,WHITE)
-    for tt,x,s in ((1.6,478,'58+ MPH'),(5.2,1442,'1+ INCH')):
+    for tt,x,s in ((1.6,478,'58+ MPH'),):
         kk=pop(t,tt)
         if kk>0: g.c.save(); g.c.translate(x,300); g.c.scale(max(kk,.01),max(kk,.01)); g.rect(-280,-80,560,160,WHITE,1,18); g.rect(-280,-80,20,160,AMBER); g.text(s,10,36,100,NAVY,1,.5); g.c.restore()
 def S6(g,t,d):

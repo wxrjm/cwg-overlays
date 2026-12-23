@@ -20,6 +20,12 @@ for k in V:
         for m,(i,o) in enumerate(TH.get(k,[])):
             a=int((st[i]+o+.35)*SR); L=min(n-a,int(3.6*SR)); u=np.arange(L)/SR
             y[a:a+L]+=.075*band(L,35,170,50+m)*(1-np.exp(-u*18))*np.exp(-u*1.15)*(.7+.3*np.sin(u*9+m))
+        if k=='storm':   # hail knocks, and glass on windshield hits
+            from scenes import HAIL
+            for m,h in enumerate(HAIL):
+                a=int((st[4]+h[0])*SR); L=int(.5*SR); u=np.arange(L)/SR; w=h[4]=='w'
+                y[a:a+L]+=(.05 if h[4]!='g' else .02)*band(L,160,1400,70+m)*np.exp(-u*38)
+                if w: y[a:a+L]+=(.05 if m==7 else .022)*band(L,3000,9000,90+m)*np.exp(-u*(9 if m==7 else 26))
         ch.append(y*tail)
     Y=np.tanh(np.stack(ch,1)*1.0); print(k,'peak',round(20*np.log10(abs(Y).max()),1),'dB rms',round(20*np.log10(Y.std()),1))
     with wave.open(f'{k}.wav','wb') as w: w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR); w.writeframes((Y*32767).astype('<i2').tobytes())
