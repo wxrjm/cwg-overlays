@@ -1,5 +1,7 @@
 from lib import *
 GR='#2f6b4a'; GRD='#1f4a35'
+def tor(g,x,top,bot,t,wt,wb,c='#4b5468',fade=130,**k):
+    g.glow(x,top+30,wt*1.15,'#1d232d',.85); g.c.push_group(); tornado(g,x,top,bot,t,wt,wb,c,**k); g.c.pop_group_to_source(); m=cairo.LinearGradient(0,top,0,top+fade); m.add_color_stop_rgba(0,1,1,1,0); m.add_color_stop_rgba(1,1,1,1,1); g.c.mask(m)
 def ground(g,y,c1=GR,c2=GRD): g.grad(0,y,W,H-y,[c1,c2])
 def road(g,y,h,off,c='#3a3f4c'):
     g.rect(0,y,W,h,c); g.rect(0,y,W,5,'#6a7080')
@@ -8,11 +10,8 @@ def road(g,y,h,off,c='#3a3f4c'):
 def flick(t,ts): return sum(math.exp(-(t-a)*7) for a in ts if t>=a)
 # ================= TORNADO
 def T1(g,t,d):
-    g.img(sky('#1d2636','#46566b','#a9a58a'),0,0)
-    g.img(clouds(2500,560,'#2a3446',4,70,90,190,'#4a5870'),-60-t*26,60)
-    x=lerp(1560,1230,t/d)
-    tornado(g,x,400,858,t,560,92,'#56617a')
-    g.img(clouds(2500,420,'#1c2433',9,60,80,170,'#33405a'),-260+t*-44,70)
+    deckbg(g,t,y1=875); x=lerp(1560,1230,t/d)
+    tor(g,x,330,858,t,430,84,'#56617a'); g.img(treeline(852,12,46,'#26332f',6),0,0)
     ground(g,850,'#3b5a3c','#22382a')
     for i,xx in enumerate((60,150,260,1790,1870)): pine(g,xx,868+(i%2)*14,1.0+.2*(i%3),'#16302a',14+8*math.sin(t*5+i))
     house(g,420,930,330,190,'#cfd8e6','#2c3d63'); 
@@ -22,7 +21,7 @@ def T1(g,t,d):
     for i in range(30):
         X=(r.uniform(0,2100)+t*r.uniform(700,1200))%2200-100; Y=r.uniform(560,1000)+math.sin(t*4+i)*20
         g.c.save(); g.c.translate(X,Y); g.c.rotate(t*6+i); g.rect(-9,-3,18,6,'#2c3326',.8); g.c.restore()
-    rain(g,t,120,.55,a=.22,v=1700)
+    rain2(g,t,170,.4,a=.28)
 def cut_house(g,X,Y,t,hi,dark=.0,windows=0,storm=True,crack=None):
     """two-storey cutaway. X,Y top left; 1240x700. hi=interior-room highlight 0..1"""
     w,h=1240,640; wall='#f3f5f9'; cols=(0,430,810,1240)
@@ -83,8 +82,8 @@ def crouch(g,x,y,s,shirt,skin='#c98d62',hair='#2a1c14',face=1,helmet=None,ph=0):
     g.line([(52,-96+b),(120,-112+b)],27,mix(shirt,'#000000',.2)); g.line([(120,-112+b),(84,-84+b)],21,skin); g.circ(82,-82+b,13,skin)
     g.c.restore()
 def T2(g,t,d):
-    g.img(sky('#232d40','#4b5a70','#7f8a8c'),0,0); g.img(clouds(2500,420,'#1c2433',9,60,80,170,'#33405a'),-t*50,40)
-    rain(g,t,190,.5,a=.26,v=1700); ground(g,985,'#3b5a3c','#22382a'); X,Y=340,330
+    deckbg(g,t,y1=1000,flip=True); g.img(treeline(988,14,60,'#243036',6),0,0)
+    rain2(g,t,230,.4,a=.32); ground(g,985,'#3b5a3c','#22382a'); X,Y=340,330
     hi=ss(t,5.2,6.0); cut_house(g,X,Y,t,hi,dark=.55*ss(t,5.4,6.4),crack=7.4)
     pts=[(X+330,Y+310),(X+100,Y+325),(X+375,Y+625),(X+560,Y+625)]
     # path hint
@@ -134,9 +133,9 @@ def mobile(g,x,y,w,h,t,sh,peel):
     for k in (.02,.97): g.line([(w*k,-34),(w*k+(-26 if k<.5 else 26),2)],5,'#4c5364')     # tie downs
     g.c.save(); g.c.translate(0,-h-34); g.c.rotate(-peel*1.0); g.c.translate(-peel*60*0,-peel*130); g.rect(-16,-22,w+32,24,'#4a5a7c',1,5); g.c.restore(); g.c.restore()
 def T4(g,t,d):
-    g.img(sky('#2b3548','#59687e','#a39f88'),0,0); st=ss(t,5.6,9.5)
-    if st>0: tornado(g,lerp(-260,180,st),400,870,t,430,80,'#59647c',deb=.9)
-    g.img(clouds(2600,440,'#232c3e',11,64,80,170,'#3d4a63'),-t*46,50); ground(g,865,'#466b49','#274232'); road(g,960,70,0)
+    deckbg(g,t,y1=890); st=ss(t,5.6,9.5); g.img(treeline(866,10,40,'#26342f',9),0,0)
+    if st>0: tor(g,lerp(-260,180,st),320,870,t,400,78,'#59647c',deb=.9)
+    ground(g,865,'#466b49','#274232'); road(g,960,70,0)
     for i,x in enumerate((760,900,1840)): tree(g,x,900,.8+.1*(i%2),-(8+34*ss(t,3,8))-8*math.sin(t*6+i),'#2a6343')
     building(g,1210,930,560,400)
     pl=ss(t,7.9,9.6); mobile(g,130,930,560,190,t,ss(t,5.6,7.5),pl)
@@ -152,23 +151,11 @@ def T4(g,t,d):
         if st>.25:
             X=(r.uniform(0,1300)+t*r.uniform(500,900))%1300-60; Y=r.uniform(480,900)
             g.c.save(); g.c.translate(X,Y); g.c.rotate(t*7+i); g.rect(-10,-3,20,6,'#2b2a22',.7*st); g.c.restore()
-    rain(g,t,130,.5,a=.2,v=1700)
+    rain2(g,t,170,.4,a=.26)
 def T5(g,t,d):
     if t<5.6:
-        g.img(sky('#2b3548','#5d6c82','#a8a48c'),0,0); cam=t*560
-        tornado(g,340-cam*.045,420,800,t,380,60,'#626d85',deb=.7)
-        g.img(clouds(2600,440,'#232c3e',11,64,80,170,'#3d4a63'),-t*40,50); ground(g,790,'#4a704d','#2b4636')
-        r=random.Random(6)
-        for i in range(16): pine(g,i*330-cam*.55+r.uniform(-60,60),815,1.0+r.random()*.5,'#234a38',10)
-        road(g,885,150,cam); 
-        ox=1500-(cam-250)*1.0    # overpass
-        for px in (0,430): g.rect(ox+px,520,64,390,'#8b93a3'); g.rect(ox+px,520,14,390,'#a4acbb')
-        g.rect(ox-240,430,980,96,'#a4acbb'); g.rect(ox-240,508,980,20,'#737b8c'); g.rect(ox-240,398,980,34,'#8b93a3')
-        bx=4000-cam
-        building(g,bx,880,520,340)
-        stop=0; car(g,760,975,560,'#1974ff',rot=cam/42,tilt=.004*math.sin(t*20))
-        badge(g,ox+250,478,60,False,pop(t,1.0)); badge(g,bx+260,500,60,True,pop(t,4.0))
-        rain(g,t,140,.6,a=.24,v=1700)
+        from hwy import highway
+        highway(g,t,5.6,deckbg,building,tor); rain2(g,t,170,.12,a=.3)
     else:
         u=t-5.6; g.rect(0,150,W,930,GRAY)
         for i in range(2):
@@ -347,34 +334,91 @@ def F5(g,t,d):
     rain(g,t,320,.22,c='#9fb6dc',a=.3)
     g.grad(0,150,W,200,[(0,'#050912',.6),(1,'#050912',0)])
 # ================= THUNDERSTORM
-def anvil(g,x,y,s,t,fl):
-    r=random.Random(31); P=[]
-    for i in range(70):   # updraft tower
-        v=r.random(); w=lerp(290,215,v); P.append((r.uniform(-w,w),-v*470,r.uniform(75,120)*lerp(.8,1,v),v*.85))
-    for i in range(80):   # anvil
-        u=r.uniform(-1,1); P.append((u*860+40,-500-45*(1-u*u)+r.uniform(-34,34)*(1-.6*abs(u)),lerp(92,40,abs(u)),.95-.12*r.random()))
-    for i,(X,Y,R,v) in enumerate(P):
-        c=mix(mix('#38445f','#dbe3f0',v),'#1d2740',.0 if X<20 else .2)
-        if fl>0: c=mix(c,'#ffffff',cl(fl*(.8-abs(v-.35)))*.75)
-        g.circ(x+X*s+math.sin(t*.35+i)*4,y+Y*s,R*s,c)
+import cv2,os
+_D=os.path.dirname(os.path.abspath(__file__))
+@functools.lru_cache(None)
+def baked(n): return np.load(os.path.join(_D,n+'.npy'),mmap_mode='r')
+def lerpf(A,t,fps=10):
+    f=max(0,min(t*fps,len(A)-1.001)); i=int(f); return cv2.addWeighted(np.asarray(A[i]),1-(f-i),np.asarray(A[i+1]),f-i,0)
+def put(g,bgr,x,y,a=1):
+    h,w=bgr.shape[:2]; b=np.dstack([bgr,np.full((h,w),255,'u1')]); s=cairo.ImageSurface.create_for_data(bytearray(b.tobytes()),cairo.FORMAT_ARGB32,w,h,w*4); g.img(s,x,y,a)
+def deckbg(g,t,x=0,w=W,y0=150,y1=905,a=1,crop=(0,1),flip=False):
+    """3D storm ceiling, baked from cloud.c"""
+    d=lerpf(baked('deck'),t); d=d[:,int(crop[0]*d.shape[1]):int(crop[1]*d.shape[1])]
+    if flip: d=d[:,::-1]
+    put(g,cv2.resize(d,(int(w),int(y1-y0)),interpolation=cv2.INTER_CUBIC),x,y0,a)
+def boltr(g,x0,y0,x1,y1,seed,a=1,w=5.,fade=150):
+    """branched lightning that fades in out of the cloud"""
+    r=random.Random(seed); segs=[]
+    def grow(p,q,w_,lv):
+        P=[p,q]; d=math.dist(p,q)*.15
+        for _ in range(7 if lv==0 else 5):
+            Q=[P[0]]
+            for m,n in zip(P,P[1:]): Q+=[((m[0]+n[0])/2+r.uniform(-d,d),(m[1]+n[1])/2+r.uniform(-d,d)*.3),n]
+            P=Q; d*=.53
+        segs.append((P,w_,lv))
+        if lv<3:
+            for _ in range((6,3,2)[lv]):
+                k=r.randrange(len(P)//8,int(len(P)*.8)); L=math.dist(p,q)*r.uniform(.16,.42); an=r.choice((-1,1))*r.uniform(.45,1.05)
+                grow(P[k],(P[k][0]+math.sin(an)*L,P[k][1]+math.cos(an)*L),w_*.48,lv+1)
+    grow((x0,y0),(x1,y1),w,0); c=g.c; c.push_group()
+    for ww,cc,aa in ((11,'#6f8fff',.05),(6,'#8fa8ff',.10),(2.8,'#c3cfff',.30),(1,'#ffffff',1)):
+        for P,w_,lv in segs: g.line(P,max(w_*ww,.9),cc,aa*(1 if lv==0 else .75/lv))
+    c.pop_group_to_source(); m=cairo.LinearGradient(0,y0,0,y0+fade); m.add_color_stop_rgba(0,1,1,1,0); m.add_color_stop_rgba(1,1,1,1,a); c.mask(m)
+    g.glow(x1,y1,170,'#cdd8ff',.35*a)
+def strobe(t,t0):
+    k=t-t0
+    if k<0 or k>.75: return 0
+    return max(math.exp(-k*13),.75*math.exp(-(k-.2)*9) if k>=.2 else 0)
+def rain2(g,t,n=260,slant=.18,a=.36,**k):
+    k.pop('L',None); rain(g,t,int(n*1.5),slant,'#b9c9e6',a*.45,seed=k.pop('seed',1)+50,v=1050,L=20,**k); rain(g,t,n,slant,'#d5e1f6',a,L=52,**k)
+@functools.lru_cache(None)
+def treeline(y,hmin,hmax,col,seed,step=7):
+    def f(g):
+        r=random.Random(seed); g.rect(0,y,W,8,col); x=-20
+        while x<W+20:
+            env=.55+.45*math.sin(x*.0061+seed)*math.sin(x*.017+seed*2); h=lerp(hmin,hmax,env*r.uniform(.55,1.)); w=h*r.uniform(.22,.36)
+            if r.random()<.6:
+                P=[(x,y-h)]
+                for s in (1,-1):
+                    Q=[(x+s*w*(j/6)*(1 if j%2 else .62)*r.uniform(.85,1.1),y-h+h*j/6) for j in range(1,7)]; P=P+Q if s==1 else P+Q[::-1]
+                g.poly(P+[(x-1,y+2)] if 0 else P,col); g.rect(x-w*.7,y-h*.18,w*1.4,h*.18+3,col)
+            else:
+                for _ in range(7): g.circ(x+r.uniform(-w,w)*.9,y-h*r.uniform(.35,.8),h*r.uniform(.12,.26),col)
+                g.rect(x-w*.9,y-h*.4,w*1.8,h*.4+3,col)
+            x+=step*r.uniform(.7,1.6)*(1+h/60)
+    return layer(W,y+10,f)
 def S1(g,t,d):
-    g.img(sky('#16264a','#3c5c8e','#c99f7a'),0,0); fs=(1.4,3.3,5.0); fl=cl(flick(t,fs))
-    g.grad(640,770,940,150,[(0,'#2b3750',0),(.42,'#2b3750',.55),(.58,'#2b3750',.55),(1,'#2b3750',0)],True); anvil(g,1110+t*6,800,.78,t,fl)
-    for f,(x,s) in zip(fs,((980,11),(1330,23),(840,37))):
-        a=bolta(t,f,.6)
-        if a>0: bolt(g,x+t*6,785,x-60+s*3,900,s,a,8)
-    rain(g,t,200,.12,a=.32,y0=800,y1=900,x0=760,x1=1470)
-    ground(g,895,'#2f5a45','#16322a')
-    for i in range(9): pine(g,60+i*52,915+(i%3)*8,1.0+.25*(i%2),'#122a26',4)
-    house(g,1560,960,230,130,'#c8d4e4','#22335c'); tree(g,1500,968,.8,4*math.sin(t*2),'#1f4a38')
-    g.rect(0,150,W,930,'#dfeaff',.10*fl)
+    yh=890; im=lerpf(baked('storm'),t); fl=sum((baked('flash')[i].astype('f4')*strobe(t,f) for i,f in enumerate((1.4,3.3,5.0)) if strobe(t,f)>.01),0)
+    z=1+.05*t/d; h0=yh-150
+    st=im.astype('f4'); k=np.linspace(0,1,st.shape[0],dtype='f4')[:,None]
+    stops=np.array([[0,82,42,24],[.35,128,82,52],[.68,150,132,118],[.88,132,166,214],[1,120,172,236]],'f4'); sky_=np.stack([np.interp(k[:,0],stops[:,0],stops[:,c]) for c in (1,2,3)],1)[:,None,:]
+    xs=np.linspace(-1,1,st.shape[1],dtype='f4')[None,:,None]; warm=1+.16*np.clip(-xs,0,1)-.20*np.clip(xs,0,1); L=sum(strobe(t,f) for f in (1.4,3.3,5.0))
+    out_=sky_*warm*(1+.10*L)*(1-st[...,3:]/255)+st[...,:3]+fl; out_=np.minimum(out_,255).astype('u1')
+    M=np.float32([[1.5*z,0,880*(1-z)],[0,1.5*z,h0*(1-z)]]); put(g,cv2.warpAffine(out_,M,(W,h0),flags=cv2.INTER_CUBIC,borderMode=cv2.BORDER_REPLICATE),0,150)
+    for f,(x,xe,s) in zip((1.4,3.3,5.0),((985,1040,11),(700,640,24),(1130,1215,37))):
+        a=min(1,strobe(t,f)*1.25)
+        if a>.03: boltr(g,x,735,xe,yh-4,s,a,3.4,70)
+    g.img(treeline(yh,8,22,'#454b5e',4,6),0,2); g.img(treeline(yh+8,16,46,'#1f2a33',9),0,4)
+    g.grad(0,yh+8,W,H-yh-8,['#33422f','#1d2b22','#0e1713']); r=random.Random(3)
+    for i in range(420):
+        y=yh+14+(r.random()**1.7)*180; s=(y-yh)/190; x=r.uniform(0,W); q=4*math.sin(t*2.2+x*.01); g.line([(x,y),(x+q*s+r.uniform(-4,4)*s,y-6-22*s)],1+1.6*s,mix('#55633f','#16211a',r.random()),.55)
+    # farmhouse and near trees
+    hx,hy=1500,975; g.rect(hx+138,hy-152,20,60,'#121823'); g.rect(hx,hy-84,190,84,'#46536a'); g.rect(hx,hy-84,190,12,'#2c3648'); g.poly([(hx-16,hy-84),(hx+95,hy-150),(hx+206,hy-84)],'#161d29')
+    for wx in (22,82,140): g.rect(hx+wx,hy-62,26,30,'#ffce73'); g.glow(hx+wx+13,hy-46,46,'#ffce73',.22)
+    for x,s in ((60,2.5),(150,3.3),(250,2.7),(330,1.9),(1790,2.9),(1880,3.6),(1740,1.9)):
+        r=random.Random(int(x)); sw=5*math.sin(t*1.7+x); h=74*s; P=[(x+sw,1000-h)]
+        for sg in (1,-1):
+            Q=[(x+sw*(1-j/13)+sg*h*.21*(j/13)*(1.12 if j%2 else .66)*r.uniform(.85,1.15),1000-h+h*.93*j/13) for j in range(1,14)]; P=P+Q if sg==1 else P+Q[::-1]
+        g.rect(x-3*s,975,6*s,34,'#0a100e'); g.poly(P,'#0d1614')
+    g.rect(0,150,W,930,'#cfdcff',.05*min(L,1))
 def S2(g,t,d):
-    g.img(sky('#22304c','#4c6184','#93a3ad'),0,0); fs=(1.0,3.6)
+    deckbg(g,t,y1=850); fs=(1.0,3.6)
     a=bolta(t,1.0,.7)
-    if a>0: bolt(g,330,300,250,850,7,a,11)
+    if a>0: boltr(g,330,190,250,850,7,a,5.5,190)
     a=bolta(t,3.6,.7)
-    if a>0: bolt(g,620,300,560,850,19,a,13)
-    g.img(clouds(2600,470,'#28344e',41,66,90,180,'#465573'),-t*24,50)
+    if a>0: boltr(g,640,180,560,850,19,a,6.5,190)
+    g.img(treeline(845,10,40,'#26343a',6),0,0)
     ground(g,840,'#3f8052','#2a5c3b')
     for i in range(8): g.poly([(i*280-100,840),(i*280+40,840),(i*340-200,1080),(i*340-380,1080)],'#4a8f5e',.5)
     # thunder rings
@@ -389,31 +433,32 @@ def S2(g,t,d):
     for j,(x0,h,kw) in enumerate(((620,168,dict(shirt='#d92332',hair='#5a3417',skin='#e0ac86',long=True)),(850,176,dict(shirt='#d92332',skin='#8a5a3a')),(1000,190,dict(shirt='#1974ff')))):
         q=t-2.2-j*.12; x=x0+max(0,q)*290
         if x<dx: person(g,x,1000-lerp(0,40,cl((x-1300)/300)),h,ph=t*13+j if q>0 else None,face=1 if q>0 else -1,**kw)
-    flash(g,t,1.0,.3); flash(g,t,3.6,.3); rain(g,max(t,0),int(240*ss(t,2.5,6)),.2,a=.36)
+    flash(g,t,1.0,.3); flash(g,t,3.6,.3); rain2(g,t,int(240*ss(t,2.0,5)),.2,a=.36)
 def S3(g,t,d):
     g.rect(0,150,W,930,GRAY); f=6.3
     for i,t0 in enumerate((.3,2.0,5.0)):
         k=out(t,t0,.55)
         if k<=0: continue
         x=50+i*615; g.c.save(); g.c.translate(0,(1-k)*170); g.rect(x+6,212,590,830,NAVY,.1,26); g.rect(x,200,590,830,WHITE,1,26); g.c.save(); g.rpath(x+14,214,562,802,18); g.c.clip()
-        g.grad(x,214,590,600,['#22304c','#61779b']); g.img(clouds(1100,330,'#28344e',41+i,40,60,120,'#465573'),x-60-t*14,150); g.grad(x,800,590,230,['#3f8052','#2a5c3b'])
+        deckbg(g,t,x=x,w=591,y0=205,y1=815,crop=(.02+.3*i,.40+.3*i)); g.c.save(); g.c.new_path(); g.c.rectangle(x,150,590,900); g.c.clip(); g.img(treeline(806,8,34,'#26343a',6+i),0,0); g.c.restore(); g.grad(x,800,590,230,['#3f8052','#2a5c3b'])
         if i==0: building(g,x+85,850,420,380); 
         if i==1: g.rect(x,850,590,120,'#3a3f4c'); car(g,x+295,925,500,'#1974ff')
         if i==2:
             tree(g,x+300,880,2.35,6*math.sin(t*2),'#25583c')
             a=bolta(t,f,.9)
-            if a>0: bolt(g,x+360,240,x+305,560,13,a,12)
+            if a>0: boltr(g,x+370,205,x+305,545,13,a,5.5,60)
             if t>f: g.glow(x+300,560,230,'#ffb347',.75*math.exp(-(t-f)*.8)); 
             person(g,x+190 if t<f-.7 else x+190-(t-f+.7)*330,900,170,shirt='#ffb81c',ph=None if t<f-.7 else t*14,face=1 if t<f-.7 else -1)
-        rain(g,t,90,.15,a=.4,x0=x,x1=x+590,y0=214,y1=1030,seed=i); g.c.restore(); badge(g,x+500,300,56,i<2,pop(t,t0+.9 if i<2 else 6.0)); g.c.restore()
+        rain2(g,t,90,.15,a=.4,x0=x,x1=x+590,y0=214,y1=1030,seed=i); g.c.restore(); badge(g,x+500,300,56,i<2,pop(t,t0+.9 if i<2 else 6.0)); g.c.restore()
 def S4(g,t,d):
-    clr=ss(t,2.2,6.2); g.img(sky('#22304c','#4c6184','#93a3ad'),0,0); g.img(sky('#2b7de0','#7fb8f2','#dcecf8'),0,0,clr)
+    clr=ss(t,2.2,6.2); g.img(sky('#2b7de0','#7fb8f2','#dcecf8'),0,0)
     if clr>0: sx,sy=1560,lerp(760,330,clr); g.glow(sx,sy,380,'#fff0b0',.9*clr); g.circ(sx,sy,92,'#ffd64a',clr)
+    if clr<1: deckbg(g,t,y1=900,a=1-clr,flip=True)
     a=bolta(t,1.3,.6)
-    if a>0: bolt(g,470,330,430,890,7,a,11)
-    g.img(clouds(2600,500,'#28344e',41,66,90,180,'#465573'),-t*24-300*clr,50-ss(t,2,6)*760,1)
+    if a>0: boltr(g,500,190,440,890,7,a,5.5,190)
+    g.img(treeline(884,10,44,mix('#26343a','#3c7a58',clr) if clr in (0,1) else mix('#26343a','#3c7a58',round(clr*12)/12),6),0,0)
     ground(g,880,mix('#2f6045','#4fa868',clr),'#2a5c3b'); house(g,120,960,330,190,'#e6ecf5','#33466f'); tree(g,560,960,.95,5*math.sin(t*2),mix('#25583c','#2f7a4f',clr))
-    rain(g,t,int(240*(1-ss(t,1.8,3.6))),.2,a=.36)
+    rain2(g,t,int(240*(1-ss(t,1.8,3.6))),.2,a=.36)
     R=300; cx,cy=1010,610; n=lerp(30,26.6,cl((t-.2)/1.1)) if t<1.3 else 30 if t<2.0 else 30*(1-ss(t,2.0,6.2)*1)
     if t>=2: n=30*(1-cl((t-2.0)/4.1))
     g.circ(cx,cy,R+34,NAVY,.25); g.circ(cx,cy,R+22,WHITE); g.circ(cx,cy,R,GRAY)
@@ -488,7 +533,7 @@ def hailcar(g,t):
         g.circ(140,0,60,'#9aa3b2'); [g.line([(140+math.cos(a_*.13)*55,math.sin(a_*.13)*55),(140+math.cos(a_*.13)*60,math.sin(a_*.13)*60)],2.5,'#6b7488') for a_ in range(48)]; g.circ(140,0,51,'#c3cad6'); g.text('25¢',140,15,40,'#5b6474',1,.5)
         g.text('=',242,24,66,NAVY,1,.5); g.circ(344,0,61,'#c9dcf0'); g.circ(337,-7,46,'#e4effa'); g.circ(328,-17,22,WHITE); c.restore()
 def S5(g,t,d):
-    g.img(sky('#1c2944','#435878','#7f8f9b'),0,0); g.img(clouds(2600,470,'#222d46',51,66,90,180,'#3d4c69'),-t*90,50); ground(g,880,'#3b6f4c','#254a36')
+    deckbg(g,t,y1=895,flip=True); g.img(treeline(884,10,38,'#243036',8),0,0); ground(g,880,'#3b6f4c','#254a36')
     gust=.62+.38*math.sin(t*2.3)*math.sin(t*1.1+1); gust=cl(gust,.35,1)*ss(t,.3,1.6)
     # wind, full width until the hail half slides in
     k=out(t,4.6,.6); wr=lerp(W+20,964,k); g.c.save(); g.c.new_path(); g.c.rectangle(0,150,wr,930); g.c.clip()
@@ -500,20 +545,20 @@ def S5(g,t,d):
     for i in range(50):
         x=(r.uniform(0,2100)+t*r.uniform(700,1200))%2100-80; y=r.uniform(480,960)+22*math.sin(t*5+i); g.c.save(); g.c.translate(x,y); g.c.rotate(t*8+i); g.ell(0,0,12,6,'#7fae5e' if i%2 else '#5b4431'); g.c.restore()
     x=(t*520)%2200-200; g.c.save(); g.c.translate(x,900-abs(math.sin(t*4))*90); g.c.rotate(t*6); g.rect(-34,-44,68,88,'#4c5364',1,8); g.rect(-40,-52,80,14,'#6b7488',1,5); g.c.restore()
-    rain(g,t,280,.8,a=.34,v=1800); g.c.restore()
+    rain2(g,t,280,.8,a=.34); g.c.restore()
     # RIGHT: hail
     if k>0:
         x0=lerp(W+20,964,k); g.c.save(); g.c.new_path(); g.c.rectangle(x0,150,W-x0,930); g.c.clip(); g.c.translate(x0-964,0)
-        g.img(sky('#24344f','#50688a','#93a3ad'),0,0); g.img(clouds(2600,470,'#28344e',41,66,90,180,'#465573'),-t*24-300,50); ground(g,880,'#3b6f4c','#254a36'); g.rect(964,930,W,H,'#3a3f4c')
+        deckbg(g,t,x=960,w=960,y1=895,crop=(.0,.5)); g.c.save(); g.c.new_path(); g.c.rectangle(964,150,W,H); g.c.clip(); g.img(treeline(884,10,38,'#243036',12),0,0); g.c.restore(); ground(g,880,'#3b6f4c','#254a36'); g.rect(964,930,W,H,'#3a3f4c')
         hailcar(g,t)
         g.c.restore(); g.rect(x0-8,150,16,930,WHITE)
     for tt,x,s in ((1.6,478,'58+ MPH'),):
         kk=pop(t,tt)
         if kk>0: g.c.save(); g.c.translate(x,300); g.c.scale(max(kk,.01),max(kk,.01)); g.rect(-280,-80,560,160,WHITE,1,18); g.rect(-280,-80,20,160,AMBER); g.text(s,10,36,100,NAVY,1,.5); g.c.restore()
 def S6(g,t,d):
-    g.img(sky('#1c2944','#435878','#7f8f9b'),0,0); a=bolta(t,.9,.6)
-    if a>0: bolt(g,170,300,120,985,7,a,10)
-    g.img(clouds(2500,420,'#222d46',51,60,80,170,'#3d4c69'),-t*60,40); rain(g,t,320,.4,a=.36)
+    deckbg(g,t,y1=1000); a=bolta(t,.9,.6)
+    if a>0: boltr(g,190,180,130,985,7,a,5.5,190)
+    g.img(treeline(988,14,60,'#243036',6),0,0); rain2(g,t,320,.4,a=.36)
     ground(g,985,'#3b6f4c','#254a36'); X,Y=340,330; hi=ss(t,2.4,3.2); cut_house(g,X,Y,t,hi,dark=.5*ss(t,2.8,3.6),crack=4.1)
     for j,(x0,x1,h,kw) in enumerate(((1130,745,196,dict(shirt='#1974ff')),(1060,560,176,dict(shirt='#c94f7c',hair='#5a3417',skin='#e0ac86',long=True)))):
         q=max(0,t-1.3-j*.15); x=max(X+x0-q*250-0,X+x1-60*0); mv=q>0 and x>X+x1
@@ -525,7 +570,7 @@ V={'tornado':dict(title='TORNADO SAFETY',end=['TAKE SHELTER','RIGHT AWAY'],endat
 def frame(surf,kind,i,t):
     v=V[kind]; fn,d,title=v['sc'][i]; g=G(surf); g.c.save(); fn(g,t,d); g.c.restore(); hd=Hdr(kind); last=i==len(v['sc'])-1
     if i==0:
-        k=out(t,.1,.7); q=ss(t,d-1.1,d-.35); h=lerp(330,150,q)
+        k=out(t,.1,.7); q=ss(t,d-1.1,d-.35) if kind!='storm' else ss(t,2.5,3.5); h=lerp(330,150,q)
         g.c.save(); g.c.translate(0,-(1-k)*340); g.grad(0,0,W,h,[hd.a,hd.b],True); g.rect(0,h-9,W,9,hd.l)
         sz=lerp(118 if kind!='storm' else 104,74,q); kk=out(t,.5,.6)*(1-ss(t,d-.3,d-.05)); g.text(v['title'],52-(1-out(t,.5,.6))*200,(h-9)/2+sz*.355,sz,WHITE,kk)
         lw=int(lerp(330,186,q))//2*2; im=logo(lw); g.img(im,W-lw-34,(h-9-im.get_height())/2); g.c.restore()
