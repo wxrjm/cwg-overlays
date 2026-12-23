@@ -27,7 +27,7 @@
     const y = 868, H = 128; g.save(); g.shadowColor = 'rgba(0,0,0,.4)'; g.shadowBlur = 20; rr(60, y, 1800, H, 12, '#0c1b3d'); g.restore(); g.save(); g.beginPath(); g.roundRect(60, y, 1800, H, 12); g.clip(); g.fillStyle = '#1267e8'; g.fillRect(60, y, 330, H); g.restore();
     txt(Wx.part(h.t, { hour: 'numeric' }), 225, y + 92, 800, 82, '#fff', 'center'); if (h.tf != null) txt(Math.round(h.tf) + '°', 535, y + 94, 800, 88, '#fff', 'center');
     F(800, 74); let z = 74; const m = g.measureText(h.txt).width; if (m > 610) z = 74 * 610 / m; txt(h.txt, 680, y + 90, 800, z, '#fff');
-    g.fillStyle = '#2a4374'; g.fillRect(1330, y + 18, 3, H - 36); txt('Visibility', 1366, y + 82, 700, 50, '#ffd23b'); txt(visTxt(h.vis), 1826, y + 90, 800, 78, '#fff', 'right');
+    g.fillStyle = '#2a4374'; g.fillRect(1330, y + 18, 3, H - 36); txt(h.visEst && !tag ? 'Est. visibility' : 'Visibility', 1362, y + 82, 700, h.visEst && !tag ? 44 : 50, '#ffd23b'); txt(visTxt(h.vis), 1826, y + 90, 800, 78, '#fff', 'right');
     // day strip: one block per hour, coloured by what is falling
     const n = hours.length, bx = 60, bw = 1800, by = 1014, cw = bw / n; g.save(); g.beginPath(); g.roundRect(bx, by, bw, 16, 8); g.clip(); hours.forEach((q, i) => { g.fillStyle = q.cov > .3 ? q.storm > .3 ? '#ff5b4a' : q.ice > .1 || q.sleet > .1 ? '#e58bff' : q.snow > .1 ? '#ffffff' : '#3fd06a' : q.vis < 3 ? '#aeb8c6' : q.night ? '#25407a' : q.sky > 60 ? '#8ea3c2' : '#ffd23b'; g.fillRect(bx + i * cw, by, cw + 1, 16) }); g.restore();
     const px = bx + cl((s.t - hours[0].t) / Wx.H + .5, .4, n - .4) * cw; g.fillStyle = '#fff'; g.strokeStyle = '#0c1b3d'; g.lineWidth = 5; g.beginPath(); g.arc(px, by + 8, 16, 0, 7); g.fill(); g.stroke();
