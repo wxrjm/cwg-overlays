@@ -22,7 +22,7 @@ const imgs={};
 
 /* ---- timeline ---- */
 const T0=[0,7.5,16,23,33,41,50,58.5], LOOP=67;
-const CAP=[['One road on a thin strip of sand'],['The beach keeps shrinking'],['Offshore storms send wind and swell'],['Tide, surge and waves stack up'],['Waves chew away the dune'],['Ocean pours over the road',1],['Wind shifts, and the sound floods too',1]];
+const CAP=[['One road on a thin strip of sand'],['The beach keeps shrinking'],['Offshore storms send wind and swell'],['Tide, surge and waves stack up'],['Waves chew away the dune'],['Ocean pours over the road',1],['Wind shifts and the Soundside floods too',1]];
 const isMap=i=>i===0||i===2;
 
 /* ---- shared drawing ---- */
@@ -122,21 +122,21 @@ const Y0=800, DX=60, DY=-165, NZ=22, STEP=10, NX=W/STEP+1;
 const kf=(t,a)=>{let v=a[0][1];for(let i=1;i<a.length;i++){if(t>=a[i][0]){v=a[i][1];continue;}if(t>a[i-1][0])v=mix(a[i-1][1],a[i][1],sm((t-a[i-1][0])/(a[i][0]-a[i-1][0])));break;}return v;};
 function state(t){return{
   E:kf(t,[[10.2,0],[14.2,1]]), K:kf(t,[[16,0],[23,.75],[34,1],[51,.9],[56,.6]]),
-  T:kf(t,[[24.2,0],[25.6,1],[46.6,1],[48.4,.3]]), G:kf(t,[[26.4,0],[27.8,1],[46.6,1],[48.4,.55],[50.5,.5],[54.5,0]]), V:kf(t,[[9.6,0],[11,.8],[15.2,.8],[16.4,0],[28.6,0],[30.4,1],[46.6,1],[48.4,.6],[50.5,.6],[54.5,.25]]),
-  D:kf(t,[[10.6,0],[14.4,.28],[34,.28],[40.4,1]]), O:kf(t,[[41.4,0],[44.6,1],[46.4,1],[48.3,0]]), N:kf(t,[[42.6,0],[47.2,1]]), L:kf(t,[[24,0],[33,-.25],[50.8,-.35],[55.4,1]]),
+  T:kf(t,[[24.2,0],[25.6,1],[46.6,1],[48.4,.3]]), G:kf(t,[[26.4,0],[27.8,1],[46.6,1],[48.2,.35],[50.5,.35],[54.5,0]]), V:kf(t,[[9.6,0],[11,.8],[15.2,.8],[16.4,0],[28.6,0],[30.4,1],[46.6,1],[48.2,.12],[54.5,.12]]),
+  Z:kf(t,[[42.2,0],[47,1]]), D:kf(t,[[10.6,0],[14.4,.28],[34,.28],[40.4,1]]), O:kf(t,[[41.4,0],[44.6,1],[46.4,1],[48.3,0]]), N:kf(t,[[42.6,0],[47.2,1]]), L:kf(t,[[24,0],[33,-.25],[50.8,-.35],[55.4,1]]),
   wind:kf(t,[[22,0],[23.5,-1],[50.2,-1],[51.6,1]])};}
 const TIDE=36,SURGE=52,WAVES=104;
 const lev=s=>({sea:TIDE*s.T+SURGE*s.G,run:20+(WAVES-20)*s.V});
 const BASE=[[-10,-92],[190,-76],[300,-34],[352,10],[400,20],[560,26],[660,30],[694,48],[866,48],[900,40],[960,46]];
-function crestAt(z,s){const gap=Math.exp(-Math.pow((z-.42)/.2,2));return mix(202,98,s.D)+9*Math.sin(z*9+1)-gap*mix(16,34,s.D);}
+function crestAt(z,s){const gap=Math.exp(-Math.pow((z-.42)/.2,2));return mix(mix(202,98,s.D),22,s.Z||0)+(9*Math.sin(z*9+1)-gap*mix(16,34,s.D))*(1-.8*(s.Z||0));}
 function hgt(x,z,s){
-  const xs=1610-190*s.E+14*Math.sin(z*4), xt=1262-92*s.D+7*Math.sin(z*6+2), toe=78;
+  const xs=1610-190*s.E+14*Math.sin(z*4), xt=1262-92*s.D+7*Math.sin(z*6+2), toe=78-12*(s.Z||0);
   let h;
   if(x<960){let i=1;while(x>BASE[i][0])i++;const a=BASE[i-1],b=BASE[i];h=mix(a[1],b[1],sm((x-a[0])/(b[0]-a[0])));}
   else if(x<xt){const u=(x-960)/(xt-960),k=mix(.5,.66,s.D);h=mix(46,toe,u)+crestAt(z,s)*(u<k?sm(u/k):Math.pow(sm((1-u)/(1-k)),mix(1,.8,s.D)));}
   else if(x<xs)h=toe*Math.pow(1-(x-xt)/(xs-xt),1.15);
   else h=-(x-xs)*.36-18*(1-Math.exp(-(x-xs)/60));
-  if(s.N>0&&x>560&&x<985){const e=560+130*(1-s.N)+40*Math.sin(z*5);h+=s.N*(15+7*Math.sin(x*.021+z*7)+5*Math.sin(x*.05-z*11))*ramp(x,e,e+110)*(1-ramp(x,930,985));}
+  if(s.N>0&&x>560&&x<985){const e=560+130*(1-s.N)+40*Math.sin(z*5);h+=s.N*(15-7*cl(s.L||0)+(7*Math.sin(x*.021+z*7)+5*Math.sin(x*.05-z*11))*(1-.85*cl(s.L||0)))*ramp(x,e,e+110)*(1-ramp(x,930,985));}
   if(x<340)h+=5*Math.sin(x*.05+z*8);
   return h;
 }
@@ -183,10 +183,10 @@ function sceneIsland(c,t,labels=true){
         let th=(7+4*Math.sin((x+t*240)*.045+z*5)+3*Math.sin((x+t*170)*.11-z*9))*cl((x-front)/50+.25);
         let y=h[i]+th;if(x<960)y=mix(y,Math.max(y,54+18*s.O+3*Math.sin((x+t*150)*.05+z*6)),ramp(x,600,720));
         if(y>w[i])w[i]=y;}}
-    const sound=16+s.L*62;
-    for(let i=0;i<96;i++){const x=i*STEP,y=sound+(3+5*Math.max(0,s.L))*Math.sin((x-t*(s.wind>0?120:40))*.04+z*5)+(s.L>0?s.L*(330-x)*.012:0);if(y>h[i]&&y>w[i]&&!(x>640&&s.L<.3&&s.O<.05))w[i]=y;}
+    const sound=16+s.L*55;
+    for(let i=0;i<106;i++){const x=i*STEP,y=sound+(3+2*Math.max(0,s.L))*Math.sin((x-t*(s.wind>0?120:40))*.04+z*5)+(s.L>0?s.L*(330-x)*.012:0);if(y>h[i]&&y>w[i]&&!(x>640&&s.L<.3&&s.O<.05))w[i]=y;}
     hs.push(h);ws.push(w);tips.push(tip);}
-  const wx_=(i,k)=>(i*STEP>960&&i*STEP<tips[k]?tips[k]:i*STEP)+DX*zs[k]-DX*.5, wy_=(w,h,i,k)=>{const T=tips[k];if(T&&i*STEP>960&&i*STEP<T){const f=T/STEP,j=Math.floor(f);return py(mix(h[j],h[j+1],f-j)+2,k);}return py(w[i]>-900?w[i]:h[i],k);};
+  const cx=s.L>.05?1080:960, wx_=(i,k)=>(i*STEP>cx&&i*STEP<tips[k]?tips[k]:i*STEP)+DX*zs[k]-DX*.5, wy_=(w,h,i,k)=>{const T=tips[k];if(T&&i*STEP>cx&&i*STEP<T){const f=T/STEP,j=Math.floor(f);return py(mix(h[j],h[j+1],f-j)+2,k);}return py(w[i]>-900?w[i]:h[i],k);};
   const px=(i,k)=>i*STEP+DX*(zs[k])-DX*.5, py=(v,k)=>Y0-v+DY*zs[k];
   // ground, back to front
   for(let k=0;k<=NZ;k++){const h=hs[k];g=c.createLinearGradient(px(0,k),0,px(NX-1,k),0);
@@ -199,7 +199,7 @@ function sceneIsland(c,t,labels=true){
     c.fillStyle='#ecd7a2';for(let i=0;i<34;i++){const r=(22+rnd(i)*46)*sm(s.N*1.6-rnd(i+9)*.6);if(r<=0)continue;const z=rnd(i+5);c.beginPath();c.ellipse(720+rnd(i+3)*170+DX*z,Y0-52+DY*z,r*1.25,r*.42,0,0,TAU);c.fill();}c.restore();};sandBlobs(1);
   // grass
   const bend=s.wind*(9+4*Math.sin(t*7))*(.3+.7*s.K)+2*Math.sin(t*2);
-  for(const f of TUFT){const h=hgt(f.x,f.z,s);if(f.d&&Math.abs(h-hgt(f.x,f.z,S0))>40)continue;if(!f.d&&s.O>.8)continue;const x=f.x+DX*f.z-DX*.5,y=Y0-h+DY*f.z;c.strokeStyle=f.d?'#7d8f45':'#4f7434';c.lineWidth=2.6;c.beginPath();
+  for(const f of TUFT){const h=hgt(f.x,f.z,s);if(f.d&&Math.abs(h-hgt(f.x,f.z,S0))>40||f.d&&s.Z>.35)continue;if(!f.d&&s.O>.8)continue;const x=f.x+DX*f.z-DX*.5,y=Y0-h+DY*f.z;c.strokeStyle=f.d?'#7d8f45':'#4f7434';c.lineWidth=2.6;c.beginPath();
     for(let j=-2;j<=2;j++){c.moveTo(x+j*3,y+2);c.quadraticCurveTo(x+j*5,y-14*f.s,x+j*7+bend*f.s,y-(28-Math.abs(j)*4)*f.s);}c.stroke();}
   // water, strip by strip
   const deep=cmix(hex('#1974ff'),hex('#1c5cb4'),s.K),light=cmix(hex('#4d9bff'),hex('#4f8bd2'),s.K);
@@ -211,7 +211,7 @@ function sceneIsland(c,t,labels=true){
       const e=j=>j===NX-1?60:j===0?-60:0;
       c.beginPath();for(let j=l;j<=r;j++)c.lineTo(wx_(j,k)+e(j),wy_(a,ha,j,k));for(let j=r;j>=l;j--)c.lineTo(wx_(j,k+1)+e(j),wy_(b,hb,j,k+1)+1);c.fill();}
     // foam, filled strip by strip: thin sheets, breaking crests, leading edges
-    const fo=(w,h,j,kk)=>{const x=j*STEP;if(x<960||(w[j]<-900&&!(w[j+1]>-900)))return 0;const T=tips[kk],d=w[j]-h[j];let f=0;
+    const fo=(w,h,j,kk)=>{const x=j*STEP;if(x<960||(w[j]<-900&&!(w[j+1]>-900)))return 0;const T=tips[kk],d=w[j]-h[j];let f=0;if(T&&x<T-STEP*1.5)return 0;
       if(x>1150&&h[j]>-130)f=cl((w[j]-L.sea-(9+30*s.V)*.45)/(8+26*s.V))*cl((h[j]+130)/50);
       if(T){const q=Math.max(0,x-T);f=Math.max(f,Math.exp(-q/26)*.95,cl((13-d)/9)*(.28+.22*Math.sin(x*.07+kk*.55+t*2)));}
       else if(s.O>0&&x<1240)f=Math.max(f,cl(.42+.3*Math.sin(x*.05+t*6+kk*.35)+.25*Math.sin(x*.023+t*4-kk*.6))*.9*cl((22-d)/9));
@@ -254,7 +254,7 @@ function sceneIsland(c,t,labels=true){
     const x0=1610-DX*.5,x1=1610-190*s.E-DX*.5;if(s.E>.15){c.fillStyle='#c4121f';c.fillRect(x1+30,Y0-7+62,x0-x1-30,14);c.beginPath();c.moveTo(x1,Y0+62);c.lineTo(x1+38,Y0+36);c.lineTo(x1+38,Y0+88);c.fill();}c.restore();
     pill(c,'WAVES ERODE THE DUNES',1510,Y0-430,{size:52,bg:'#c4121f',a:ramp(t,11,11.6)*er});}
   // stacked water-level gauge
-  const ga=hold(t,24,50.4,.5);
+  const ga=hold(t,24,48.6,.5);
   if(ga>0){const x=1650,parts=[['TIDE',TIDE*s.T,'#8fd0ff'],['SURGE',SURGE*s.G,'#2f86ff'],['WAVES',WAVES*cl((s.V-.02)*1.02),'#0b2f78']];let y=Y0;c.save();c.globalAlpha=ga;
     parts.forEach(([n,h,col],i)=>{if(h<1)return;c.fillStyle=col;c.strokeStyle='#fff';c.lineWidth=5;c.beginPath();c.rect(x,y-h,64,h);c.fill();c.stroke();pill(c,n,x+84,y-h/2+(i===0?7:i===1?-3:0),{size:i?38:34,bg:col,fg:i?'#fff':'#0b2550',al:'left',a:cl((h-14)/12)});y-=h;});
     const u=ramp(t,30.4,31.6);if(u>0){const over=t>40.2&&t<47.4,yy=Y0-L.sea-WAVES*s.V;c.strokeStyle=over?'#ff2b2b':'#fff';c.lineWidth=7;c.setLineDash([22,14]);c.shadowColor='rgba(0,20,60,.6)';c.shadowBlur=6;c.beginPath();c.moveTo(x-6,yy);c.lineTo(mix(x,over?mix(1090,900,ramp(t,40.2,41.2)):1160,u),yy);c.stroke();}
