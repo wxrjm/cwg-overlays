@@ -177,13 +177,13 @@ function parse(j){
     if(typeof d.tmpf!=='number'||typeof d.sknt!=='number')continue;
     const at=new Date(d.utc_valid); if(!(Date.now()-at<MAX_AGE_MIN*6e4))continue;
     const t=d.tmpf, v=d.sknt*1.15078, wc=chill(t,v);
-    out.push({id:d.station,name:(NAMES[d.station]||tidy(d.name)).replace(/ (NC|SC)$/,'')+(d.state?', '+d.state:''),t,v,wc,feel:wc??t,
+    out.push({id:d.station,name:(NAMES[d.station]||tidy(String(d.name||d.station))).replace(/ (NC|SC)$/,'').replace(/ *\((awos|asos)\)$/i,'')+(d.state?', '+d.state:''),t,v,wc,feel:wc??t,
       dir:d.sknt&&typeof d.drct==='number'?DIR[Math.round(d.drct/45)%8]:'',time:at.toLocaleTimeString('en-US',{timeZone:'America/New_York',hour:'numeric',minute:'2-digit'})+' ET'});
   }
   return out.sort((a,b)=>a.feel-b.feel);
 }
 async function get(query){
-  const r=await fetch(API+query,{cache:'no-store',signal:AbortSignal.timeout(30000)});
+  const r=await fetch(API+query,{cache:'no-store',signal:AbortSignal.timeout(45000)});
   if(!r.ok)throw new Error('HTTP '+r.status);
   return parse(await r.json());
 }
@@ -207,11 +207,11 @@ async function load(){
     stations=all;lastGood=new Date();
     sel=pinned?(all.find(s=>s.id===pinned)||extra||all[0]):all[0];
     drawList();show();stamp(false);return true;
-  }catch(e){ if(me!==job)return true; console.warn('Obs:',e);stamp(true);return false; }
+  }catch(e){ if(me!==job)return true; console.warn('Obs:',e);stamp(true);$('stamp').title=String(e.message||e);return false; }
 }
 function stamp(bad){
   const c=lastGood&&lastGood.toLocaleTimeString('en-US',{timeZone:'America/New_York',hour:'numeric',minute:'2-digit'})+' ET';
-  $('stamp').className=bad?'bad':'';
+  $('stamp').className=bad?'bad':'';$('stamp').title='';
   $('stamp').textContent=bad?(c?'Data delayed · last update '+c:'Live obs unavailable, retrying'):'Live ASOS / AWOS · '+c;
 }
 /* ---------- controls ---------- */
