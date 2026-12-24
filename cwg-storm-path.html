@@ -489,7 +489,7 @@ function draw() {
   ctx.textAlign = 'center';
   if (tor) { ctx.lineWidth = 9; ctx.strokeStyle = '#fff'; ctx.lineJoin = 'round'; ctx.strokeText(title, MAPW + PW / 2, 232); }
   ctx.fillStyle = tor ? '#d7141c' : '#fff'; ctx.fillText(title, MAPW + PW / 2, 232);
-  const mph = mo ? `  ·  ${Math.round(mo.kmh / 1.852 * 1.15078)} MPH` : '';
+  const mph = mo ? `  ·  MOVING ${Math.round(mo.kmh / 1.852 * 1.15078)} MPH` : '';
   ctx.fillStyle = '#fff'; ctx.font = `800 34px ${FONT}`;
   ctx.fillText('UNTIL ' + fmtT(new Date(p.expires)) + mph, MAPW + PW / 2, 290);
   ctx.textAlign = 'left';
