@@ -1,13 +1,16 @@
 /* Renders the winter Tennessee-to-North Carolina mountain landscape used by cwg-explain-nw-flow-snow.html.
    Created by Ricky Matthews for the Carolina Weather Group
-   gcc -O3 -march=native -ffast-math -fopenmp terrain.c -o terrain -lm ; ./terrain OUTDIR */
+   gcc -O3 -march=native -ffast-math -fopenmp terrain.c -o terrain -lm ; ./terrain OUTDIR
+   vertical: add -DH=1806 and write to OUTDIR/tall */
 #include <stdio.h>
 #include <stdlib.h>
 #include <math.h>
 #include <string.h>
 #define SC 1.4f
 #define W 2688
-#define H 1302
+#ifndef H
+#define H 1302 /* 1806 for the vertical version */
+#endif
 #define SS 2
 typedef struct{float r,g,b;}V;
 static float cl(float v,float a,float b){return v<a?a:v>b?b:v;}
