@@ -11,7 +11,7 @@
   (Tornado > Severe T-storm > Flash Flood). Add ?priority=off to cycle through everything instead.
   A new warning never restarts the crawl in progress; it plays next (the current crawl speeds up if it is lower priority).
   Optional URL params:
-    ?speed=80       crawl speed in px/sec
+    ?speed=90       crawl speed in px/sec
     ?refresh=30     NWS poll interval in seconds
     ?min=all        all | watch (watches+warnings) | warning (warnings only)
     ?area=NC,SC     state list
@@ -61,7 +61,7 @@
 
 <script>
 const Q = new URLSearchParams(location.search);
-const SPEED = +Q.get('speed') || 80;
+const SPEED = +Q.get('speed') || 90;
 const REFRESH = (+Q.get('refresh') || 30) * 1000;
 const MIN = Q.get('min') || 'all';
 const PRIORITY = Q.get('priority') !== 'off';   // priority mode: on by default
