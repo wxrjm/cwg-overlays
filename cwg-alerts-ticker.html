@@ -220,7 +220,8 @@
       const out = [];
       names.forEach((n, i) => {
         const st = ugc[i].slice(0,2);
-        if (STATES.includes(st)) out.push({name:n, st});
+        // County-based alerts arrive as "Calhoun, SC"; zone-based ones as "Calhoun"
+        if (STATES.includes(st)) out.push({name:n.replace(/,\s*[A-Z]{2}$/, ''), st});
       });
       return out;
     }
@@ -231,9 +232,20 @@
     }).filter(c => !c.st || STATES.includes(c.st));
   }
 
+  // NWS keeps a cancelled alert in the active feed for a few minutes, often with
+  // messageType "Alert" and the original end time, so check the VTEC action too.
+  function isCancelled(p){
+    if (p.messageType === 'Cancel') return true;
+    const acts = [].concat((p.parameters && p.parameters.VTEC) || [])
+      .map(v => (String(v).match(/^\/[A-Z]\.([A-Z]{3})\./) || [])[1]).filter(Boolean);
+    if (acts.length) return acts.every(a => a === 'CAN' || a === 'UPG');
+    return /\bha(?:s|ve) been cancell?ed\b/i.test(p.headline || '');
+  }
+
   function normalize(f){
     const p = f.properties;
     return {
+      cancelled: isCancelled(p),
       id: p.id || f.id,
       event: p.event,
       severity: p.severity,
@@ -246,6 +258,7 @@
   }
 
   const keep = a => {
+    if (a.cancelled) return false;
     const e = a.event.toLowerCase();
     if (ONLY.length && !ONLY.includes(e)) return false;
     if (EXCLUDE.includes(e)) return false;
@@ -260,18 +273,27 @@
 
   // ---------- Data ----------
   let alerts = [];
+  let lastOk = 0;                                   // time of the last good NWS check
+  const STALE_MS = Math.max(REFRESH * 5, 300000);   // after this, stop claiming "No Active Alerts"
+  const getJSON = url => {
+    const c = new AbortController(), t = setTimeout(() => c.abort(), 15000);
+    return fetch(url, {headers:{Accept:'application/geo+json'}, cache:'no-store', signal:c.signal})
+      .then(r => { if(!r.ok) throw new Error(r.status); return r.json(); })
+      .then(j => { if(!Array.isArray(j.features)) throw new Error('bad response'); return j; })
+      .finally(() => clearTimeout(t));
+  };
   async function fetchAlerts(){
-    if (DEMO){ alerts = sortAlerts(demoAlerts().filter(keep)); return; }
+    if (DEMO){ alerts = sortAlerts(demoAlerts().filter(keep)); lastOk = Date.now(); return; }
     try{
       const results = await Promise.all(STATES.map(st =>
-        fetch(`https://api.weather.gov/alerts/active?area=${st}&status=actual`, {headers:{Accept:'application/geo+json'}})
-          .then(r => { if(!r.ok) throw new Error(r.status); return r.json(); })));
+        getJSON(`https://api.weather.gov/alerts/active?area=${st}&status=actual`)));
       const byId = new Map();
       results.forEach(j => (j.features || []).forEach(f => {
         const a = normalize(f);
         if (!byId.has(a.id)) byId.set(a.id, a);
       }));
       alerts = sortAlerts([...byId.values()].filter(keep));
+      lastOk = Date.now();
     }catch(err){
       console.warn('NWS fetch failed, keeping last list', err);
     }
@@ -394,7 +416,8 @@
       timers.push(setTimeout(next, 5000));
       return;
     }
-    setTop('No Active Alerts', '', '#1E5AA8', () => {
+    const ok = lastOk && Date.now() - lastOk < STALE_MS;
+    setTop(ok ? 'No Active Alerts' : 'Alert Data Unavailable', '', ok ? '#1E5AA8' : '#5F6B7A', () => {
       runProgress(PAGE_MS * 2);
       showPage(STATES.map(s => STATE_NAMES[s] || s).join('<span class="sep"></span>'));
       timers.push(setTimeout(next, PAGE_MS * 2));

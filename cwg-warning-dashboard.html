@@ -112,6 +112,15 @@ function parseAreas(desc){            // "Wake, NC; Durham, NC" -> [{n:"Wake",st
     return m ? {n:m[1].trim(), st:m[2]} : {n:x, st:null};
   });
 }
+// NWS keeps a cancelled alert in the active feed for a few minutes, often with
+// messageType "Alert" and the original end time, so check the VTEC action too.
+function isCancelled(p){
+  if (p.messageType === 'Cancel') return true;
+  const acts = [].concat((p.parameters && p.parameters.VTEC) || [])
+    .map(v => (String(v).match(/^\/[A-Z]\.([A-Z]{3})\./) || [])[1]).filter(Boolean);
+  if (acts.length) return acts.every(a => a === 'CAN' || a === 'UPG');
+  return /\bha(?:s|ve) been cancell?ed\b/i.test(p.headline || '');
+}
 function normalize(f){
   const p=f.properties||{}, d=p.description||"";
   const grab = re => { const m=re.exec(d); return m ? m[1].replace(/\s+/g," ").trim().replace(/\.$/,"") : null; };
@@ -120,7 +129,7 @@ function normalize(f){
   const a={
     id:p.id||f.id, event:p.event, sent:new Date(p.sent||p.effective||Date.now()),
     exp:new Date(p.ends||p.expires), sev:p.severity, cert:p.certainty, urg:p.urgency,
-    office:p.senderName||"", msgType:p.messageType, refs:(p.references||[]).map(r=>r.identifier||r["@id"]).filter(Boolean),
+    office:p.senderName||"", msgType:p.messageType, cancelled:isCancelled(p), refs:(p.references||[]).map(r=>r.identifier||r["@id"]).filter(Boolean),
     areas:parseAreas(p.areaDesc), desc:d,
     det, threat:tthreat||P(p,"thunderstormDamageThreat")||ffThreat, ffDet:P(p,"flashFloodDetection"),
     windMph:wind?parseInt(wind,10)||0:0, wind, hailIn:hail?parseFloat(hail)||0:0, hail,
@@ -182,10 +191,11 @@ async function load(){
       const url="https://api.weather.gov/alerts/active?area="+STATES.join(",")+"&event="+EVENTS.map(encodeURIComponent).join(",");
       const r=await fetch(url,{headers:{Accept:"application/geo+json"},cache:"no-store"});
       if(!r.ok) throw new Error("HTTP "+r.status);
-      const feats=(await r.json()).features||[];
-      list=feats.map(normalize).filter(a=>a.msgType!=="Cancel");
-      const gone=new Set(list.flatMap(a=>a.refs));       // updates replace the alerts they reference
-      list=list.filter(a=>!gone.has(a.id));
+      const feats=(await r.json()).features;
+      if(!Array.isArray(feats)) throw new Error("bad response");
+      list=feats.map(normalize);
+      const gone=new Set(list.flatMap(a=>a.refs));       // updates and cancellations replace the alerts they reference
+      list=list.filter(a=>!a.cancelled && !gone.has(a.id));
     }
     alerts=list.filter(a=>EVENTS.includes(a.event)).filter(inScope);
     lastOk=Date.now(); $("stale").style.display="none";
@@ -226,7 +236,9 @@ function render(){
   const board=$("board"), slice=list.slice(page*PER_PAGE,page*PER_PAGE+PER_PAGE);
   if(!list.length){
     board.style.gridTemplateColumns="1fr"; board.style.gridTemplateRows="1fr";
-    board.innerHTML=`<div class="empty"><h2>NO ACTIVE WARNINGS</h2><p>Tornado &bull; Severe Thunderstorm &bull; Flash Flood &bull; Extreme Wind<br>${esc(STATES.map(s=>STATE_NAME[s]||s).join(" & "))}</p></div>`;
+    const ok=lastOk && Date.now()-lastOk<Math.max(REFRESH_MS*5,300000);   // never show "no warnings" on a dead feed
+    if(!ok) $("stale").style.display="none";
+    board.innerHTML=!ok ? `<div class="empty"><h2 style="color:#ffd27a">WARNING DATA UNAVAILABLE</h2><p>Check weather.gov for current warnings</p></div>` : `<div class="empty"><h2>NO ACTIVE WARNINGS</h2><p>Tornado &bull; Severe Thunderstorm &bull; Flash Flood &bull; Extreme Wind<br>${esc(STATES.map(s=>STATE_NAME[s]||s).join(" & "))}</p></div>`;
   } else {
     const [cols,rows,k]=layout(slice.length);
     board.style.gridTemplateColumns=`repeat(${cols},1fr)`; board.style.gridTemplateRows=`repeat(${rows},1fr)`;

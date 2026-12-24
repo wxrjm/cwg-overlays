@@ -140,7 +140,11 @@ function labelOf(p){
 const PROXIES = [u => u, u => 'https://corsproxy.io/?' + encodeURIComponent(u), u => 'https://api.allorigins.win/raw?url=' + encodeURIComponent(u)];
 async function getJSON(url){
   for (const f of PROXIES){
-    try { const r = await fetch(f(url), {cache:'no-store'}); if (r.ok) return await r.json(); } catch(e){}
+    const c = new AbortController(), tm = setTimeout(() => c.abort(), 10000);
+    try {
+      const r = await fetch(f(url), {cache:'no-store', signal:c.signal});
+      if (r.ok){ const j = await r.json(); if (j && Array.isArray(j.features)) return j; }   // an error page is not "no alerts"
+    } catch(e){} finally { clearTimeout(tm); }
   }
   throw new Error('fetch failed');
 }
@@ -164,14 +168,26 @@ function demoData(){
   return {features:f};
 }
 
+let lastOk = 0;                                      // time of the last good NWS check
+const STALE_MS = Math.max(REFRESH * 5, 300000);     // after this, stop claiming "No Active Alerts"
 let alerts = new Map(), seen = new Set(), firstLoad = true;
 let cycle = [], pos = 0, urgent = [], lastShown = null;
 const cmp = (a,b) => a.tier - b.tier || a.rank - b.rank || a.endMs - b.endMs;
 
+// NWS keeps a cancelled alert in the active feed for a few minutes, often with
+// messageType "Alert" and the original end time, so check the VTEC action too.
+function isCancelled(p){
+  if (p.messageType === 'Cancel') return true;
+  const acts = [].concat((p.parameters && p.parameters.VTEC) || [])
+    .map(v => (String(v).match(/^\/[A-Z]\.([A-Z]{3})\./) || [])[1]).filter(Boolean);
+  if (acts.length) return acts.every(a => a === 'CAN' || a === 'UPG');
+  return /\bha(?:s|ve) been cancell?ed\b/i.test(p.headline || '');
+}
+
 function ingest(features){
   const now = Date.now(), m = new Map(), fresh = [];
   for (const f of features){
-    const p = f.properties; if (!p || p.status !== 'Actual' || p.messageType === 'Cancel') continue;
+    const p = f.properties; if (!p || p.status !== 'Actual' || isCancelled(p)) continue;
     if (!keep(p.event)) continue;
     const endMs = new Date(p.ends || p.expires).getTime();
     if (endMs && endMs < now) continue;
@@ -223,7 +239,7 @@ async function refresh(){
   const dot = document.getElementById('dot');
   try {
     const j = DEMO ? demoData() : await getJSON('https://api.weather.gov/alerts/active?area=' + encodeURIComponent(AREA));
-    ingest(j.features || []); dot.className = '';
+    ingest(j.features || []); lastOk = Date.now(); dot.className = '';
   } catch(e){ dot.className = 'off'; }   // keep showing last good data
 }
 
@@ -251,7 +267,12 @@ function setCounties(info){
 }
 function show(a){
   cur = a;
-  if (!a){
+  r1.style.background = '';
+  if (!a && !(lastOk && Date.now() - lastOk < STALE_MS)){
+    r1.className = ''; r1.style.background = '#5F6B7A'; evt.textContent = 'Alert Data Unavailable'; untilEl.textContent = '';
+    setCounties({names:['North Carolina','South Carolina'], tail:''});
+    crawl.textContent = 'Live National Weather Service alert data is not available right now. Check weather.gov for current alerts.';
+  } else if (!a){
     r1.className = ''; evt.textContent = 'No Active Alerts'; untilEl.textContent = '';
     setCounties({names:['North Carolina','South Carolina'], tail:''});
     crawl.textContent = 'No active watches, warnings or advisories for North Carolina and South Carolina';
