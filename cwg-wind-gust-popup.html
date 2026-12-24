@@ -4,11 +4,11 @@
   CWG Wind Gust Popup - OBS / Restream browser source, 1920 x 1080, transparent.
   Created by Ricky Matthews
   Layer it ABOVE the ticker. It stays invisible until a Carolinas airport station
-  gusts over 55 mph in the past 20 minutes, then covers the ticker for a few seconds.
+  gusts 55 mph or higher in the past 20 minutes, then covers the ticker for a few seconds.
 
   URL options:
     demo=1      sample gusts, loops so you can line it up
-    min=55      show gusts OVER this speed (mph)
+    min=55      show gusts at or above this speed (mph)
     age=20      only gusts from the past this many minutes
     show=12     seconds each gust stays up
     repeat=3    minutes before a still-recent gust shows again (0 = once only)
@@ -75,7 +75,7 @@ function peaks(csv,now){
     for(const [kt,time] of [[c[iG],c[iV]],[c[iP],c[iT]]]){
       const k=parseFloat(kt); if(!(k>0&&k<=150)||!time) continue;
       const t=utc(time), mph=Math.round(k*1.15078), b=best[id];
-      if(!(mph>MIN_MPH)||!recent(t,now)) continue;
+      if(!(mph>=MIN_MPH)||!recent(t,now)) continue;
       if(!b||mph>b.mph||(mph===b.mph&&t>b.t)) best[id]={id,mph,t,lon:+c[iX],lat:+c[iY]};
     }
   }
@@ -152,7 +152,7 @@ async function poll(){
 }
 if(DEMO){
   state.ILM='NC';state.HSE='NC';state.CRE='SC';
-  const mk=()=>{gusts=[['HSE',76,4,-75.62,35.23],['ILM',62,9,-77.9,34.27],['CRE',56,17,-78.72,33.81]].map(([id,mph,m,lon,lat])=>({id,mph,t:new Date(Date.now()-m*6e4),lon,lat}));for(const k in shown) delete shown[k];};
+  const mk=()=>{gusts=[['HSE',76,4,-75.62,35.23],['ILM',62,9,-77.9,34.27],['CRE',55,17,-78.72,33.81]].map(([id,mph,m,lon,lat])=>({id,mph,t:new Date(Date.now()-m*6e4),lon,lat}));for(const k in shown) delete shown[k];};
   mk();setInterval(mk,SHOW*3000+4000);
 }else{stations();poll();}
 setInterval(ago,5000);
