@@ -11,7 +11,7 @@
   (Tornado > Severe T-storm > Flash Flood). Add ?priority=off to cycle through everything instead.
   A new warning never restarts the crawl in progress; it plays next (the current crawl speeds up if it is lower priority).
   Optional URL params:
-    ?speed=150      crawl speed in px/sec
+    ?speed=80       crawl speed in px/sec
     ?refresh=30     NWS poll interval in seconds
     ?min=all        all | watch (watches+warnings) | warning (warnings only)
     ?area=NC,SC     state list
@@ -61,7 +61,7 @@
 
 <script>
 const Q = new URLSearchParams(location.search);
-const SPEED = +Q.get('speed') || 150;
+const SPEED = +Q.get('speed') || 80;
 const REFRESH = (+Q.get('refresh') || 30) * 1000;
 const MIN = Q.get('min') || 'all';
 const PRIORITY = Q.get('priority') !== 'off';   // priority mode: on by default
@@ -244,7 +244,7 @@ function setCounties(info){
   sp.style.cssText = 'display:inline-block;will-change:transform';
   sp.textContent = full + '   •   ' + full;          // doubled for a seamless loop
   r2.textContent = ''; r2.appendChild(sp);
-  const loopW = (wid(full + '   •   ')), spd = 90; let x = 0, last = performance.now();
+  const loopW = (wid(full + '   •   ')), spd = 55; let x = 0, last = performance.now();
   const step = t => { x -= spd * Math.min(.1, (t - last) / 1000); last = t; if (x <= -loopW) x += loopW;
     sp.style.transform = 'translateX(' + x + 'px)'; ctyRAF = requestAnimationFrame(step); };
   ctyRAF = requestAnimationFrame(step);
@@ -266,7 +266,7 @@ function frame(t){
   if (!cur && cycle.length) show(nextItem());                        // alerts appeared while idle
   // a crawl that is no longer the priority finishes fast (it is never cut off or reset)
   const stale = cur && (!alerts.has(cur.id) || (PRIORITY && mode !== 'all' && cycle.indexOf(cur.id) < 0));
-  cx -= SPEED * (stale ? 3 : 1) * dt;
+  cx -= SPEED * (stale ? 1.5 : 1) * dt;
   if (cx + cw <= 0) show(nextItem());
   crawl.style.transform = 'translate3d(' + cx.toFixed(2) + 'px,0,0)';
   requestAnimationFrame(frame);
