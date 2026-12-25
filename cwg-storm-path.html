@@ -25,6 +25,7 @@
   #status{margin-top:10px;color:var(--mut);font-size:12px;min-height:34px}
   #stage{flex:1;display:flex;align-items:center;justify-content:center;padding:12px;min-width:0}
   canvas{max-width:100%;max-height:100%;aspect-ratio:16/9;background:#000;box-shadow:0 4px 30px #0008}
+  #ctl textarea{width:100%;margin-top:8px;background:#fff;color:var(--txt);border:1px solid var(--line);border-radius:6px;padding:7px;font:inherit}
   body.obs{background:transparent}
   body.obs #ctl{display:none}
   body.obs #stage{padding:0}
@@ -56,6 +57,14 @@
     <input type="text" id="titleOv" placeholder="Auto from warning">
     <button id="refresh">Refresh warnings</button>
     <button id="dl" class="sec">Download PNG</button>
+    <label>Spoken readout</label>
+    <button id="say">Speak this warning</button>
+    <button id="hush" class="sec">Stop</button>
+    <div class="chk"><input type="checkbox" id="autoSay"><span>Speak each new warning</span></div>
+    <label>Social post</label>
+    <button id="social">Download square graphic</button>
+    <textarea id="cap" rows="10" placeholder="Caption"></textarea>
+    <button id="capCopy" class="sec">Copy caption</button>
     <div id="status"></div>
   </div>
   <div id="stage"><canvas id="cv" width="1920" height="1080"></canvas></div>
@@ -67,7 +76,7 @@
    Control page: open normally and click a warning.
    Overlay: ?obs=1            follows the control page pick (same browser / OBS dock), otherwise cycles
             ?obs=1&warn=KEY   locked to one warning (use "Copy overlay link")
-   Optional: &states=NC,SC &events=TOR,SVR,FFW &cycle=10 &max=6 &eta=0 &tabs=0   Test: ?demo=1 */
+   Optional: &states=NC,SC &events=TOR,SVR,FFW &cycle=10 &max=6 &eta=0 &tabs=0 &safety=0 &next=0 &speak=1   Test: ?demo=1 */
 const Q = new URLSearchParams(location.search);
 const OBS = Q.get('obs') === '1';
 if (OBS) document.body.classList.add('obs');
@@ -128,7 +137,7 @@ cv.addEventListener('click', e => {
 });
 const enabledCats = () => new Set([...document.querySelectorAll('[data-cat]')].filter(x => x.checked).map(x => x.dataset.cat));
 document.querySelectorAll('input,select').forEach(el => {
-  if (['link','states','evTOR','evSVR','evFFW','viewSel'].includes(el.id)) return;
+  if (['link','cap','autoSay','states','evTOR','evSVR','evFFW','viewSel'].includes(el.id)) return;
   el.addEventListener('input', draw);
 });
 ['evTOR','evSVR','evFFW'].forEach(id => $(id).addEventListener('change', loadAlerts));
@@ -234,9 +243,9 @@ const wy = lat => { const s = Math.sin(lat * Math.PI / 180); return (0.5 - Math.
 function makeView(g) {
   const b = bbox(g), pad = 90;
   const bw = Math.max(wx(b.e) - wx(b.w), 1e-6), bh = Math.max(wy(b.s) - wy(b.n), 1e-6);
-  const s = Math.min((MAPW - 2 * pad) / bw, (H - 2 * pad) / bh);
+  const s = Math.min((MAPW - 2 * pad) / bw, (H - 200 - 1.4 * pad) / bh);
   const zf = Math.min(Math.max(Math.log2(s), 3), 15.5);
-  const k = Math.pow(2, zf), cx = (wx(b.w) + wx(b.e)) / 2, cy = (wy(b.n) + wy(b.s)) / 2;
+  const k = Math.pow(2, zf), cx = (wx(b.w) + wx(b.e)) / 2, cy = (wy(b.n) + wy(b.s)) / 2 + 100 / k;
   return {zf, k, cx, cy, proj: (lon, lat) => [(wx(lon) - cx) * k + MAPW / 2, (wy(lat) - cy) * k + H / 2]};
 }
 
@@ -326,9 +335,9 @@ function digest(json, mo) {
 async function pick() {
   const my = ++loadSeq;
   places = {}; draw();
-  if (!sel) { status('No active warnings with polygons'); return; }
+  if (!sel) { status('No active warnings with polygons'); fillCaption(); return; }
   const id = sel.id + '|' + (sel.properties.sent || '') + '|' + Math.floor(Date.now() / 300e3);
-  if (cache[id]) { places = cache[id]; draw(); return; }
+  if (cache[id]) { places = cache[id]; draw(); fillCaption(); autoSpeak(); return; }
   status('Finding places in the warning polygon…');
   try {
     const j = await overpass(buildQuery(sel.geometry));
@@ -337,7 +346,7 @@ async function pick() {
     const n = Object.values(places).reduce((a, b) => a + b.length, 0);
     status(n + ' places found · ' + new Date().toLocaleTimeString());
   } catch (e) { if (my === loadSeq) status('Place lookup failed (' + e.message + '). Try Refresh.'); }
-  if (my === loadSeq) draw();
+  if (my === loadSeq) { draw(); fillCaption(); autoSpeak(); }
 }
 
 /* ---------- tiles ---------- */
@@ -450,6 +459,7 @@ function draw() {
     placed.push({it, x, y});
   });
   placed.forEach(o => boxes.push({x:o.x - 20, y:o.y - 20, w:40, h:40}));
+  boxes.push({x:0, y:H - 220, w:MAPW, h:220});
   ctx.font = '700 22px ' + FONT;
   const labels = [];
   placed.forEach(o => {
@@ -473,6 +483,7 @@ function draw() {
     ctx.font = '700 22px ' + FONT; ctx.fillStyle = '#fff'; ctx.fillText(t, b.x + 7, b.y + 22);
   });
   ctx.font = '12px ' + FONT; ctx.fillStyle = '#0b1a33aa'; ctx.fillText('Map © Esri · © OpenStreetMap contributors · NWS', 12, H - 10);
+  if (!clean) drawStrips(p, ev);
   ctx.restore();
 
   /* side panel */
@@ -530,12 +541,139 @@ function draw() {
   });
 }
 
+/* ---------- next arrival, safety, speech, social ---------- */
+let clean = false;   // true while drawing the map for the social graphic
+const TIPS = {
+  TOR: ['TAKE SHELTER NOW: lowest floor, interior room, away from windows', 'In a mobile home or car? Get to a sturdy building now'],
+  SVR: ['Get indoors and stay away from windows', 'Severe storms can bring damaging wind and hail'],
+  FFW: ['Turn around, don\'t drown', 'Move to higher ground if water is rising'],
+};
+const named = () => CATS.filter(c => enabledCats().has(c.k)).flatMap(c => places[c.k] || [])
+  .filter(x => x.name !== 'Mobile home park');
+// soonest first; mobile home parks win a tie
+const upcoming = () => named().filter(x => x.eta && x.eta - Date.now() > 45e3)
+  .sort((a, b) => Math.round(a.eta / 60e3) - Math.round(b.eta / 60e3) || CAT[a.cat].pri - CAT[b.cat].pri);
+const mins = t => Math.max(1, Math.round((t - Date.now()) / 60e3));
+
+function strip(y, h, fill, ink, text, size) {
+  ctx.fillStyle = fill; ctx.fillRect(0, y, MAPW, h);
+  ctx.font = `900 ${size}px ${FONT}`;
+  while (ctx.measureText(text).width > MAPW - 48 && size > 22) { size -= 2; ctx.font = `900 ${size}px ${FONT}`; }
+  ctx.fillStyle = ink; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(text, MAPW / 2, y + h / 2 + 2);
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+}
+function drawStrips(p, ev) {
+  if (Q.get('next') !== '0' && $('showEta').checked) {
+    const n = upcoming()[0];
+    if (n) {
+      ctx.font = `900 46px ${FONT}`;
+      const tail = `  in about ${mins(n.eta)} min`, name = fit(n.name, MAPW - 260 - ctx.measureText(tail).width);
+      strip(H - 200, 86, '#fff', NAVY, 'NEXT:  ' + name + tail, 46);
+    }
+  }
+  if (Q.get('safety') !== '0') {
+    const t = TIPS[ev.key], tip = t[Math.floor(Date.now() / 8000) % t.length];
+    strip(H - 114, 82, ev.key === 'TOR' ? '#d7141c' : BLUE, '#fff', tip.toUpperCase(), 38);
+  }
+}
+
+const live = () => sel && new Date(sel.properties.expires) > Date.now();
+function speechText() {
+  const p = sel.properties, list = upcoming().slice(0, 4);
+  const where = (p.areaDesc || '').replace(/;/g, ',');
+  return (DEMO ? 'This is a sample, not a real warning. ' : '') +
+    `${titleOf(sel)} for ${where}, until ${fmtT(new Date(p.expires))}. ` +
+    (list.length ? 'In the path: ' + list.map(x => `${x.name} in about ${mins(x.eta)} minute${mins(x.eta) > 1 ? 's' : ''}`).join(', ') + '. ' : '') +
+    TIPS[EV[p.event].key].join('. ').replace('TAKE SHELTER NOW: lowest', 'Take shelter now. Go to the lowest') + '.';
+}
+function speak() {
+  if (!('speechSynthesis' in window)) { status('This browser cannot speak. Use Chrome or Edge.'); return; }
+  if (!live()) { status('No active warning to read'); return; }
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(speechText());
+  u.lang = 'en-US'; u.rate = 1;
+  u.onerror = e => { if (e.error !== 'canceled' && e.error !== 'interrupted') status('Speech failed: ' + e.error); };
+  speechSynthesis.speak(u);
+}
+const spoken = new Set();
+function autoSpeak() {   // once per warning, after the place lookup finishes or fails
+  if (!live() || !(Q.get('speak') === '1' || (!OBS && $('autoSay').checked))) return;
+  const k = keyOf(sel) + titleOf(sel);
+  if (!spoken.has(k)) { spoken.add(k); speak(); }
+}
+
+const DIRS = ['north','northeast','east','southeast','south','southwest','west','northwest'];
+function caption() {
+  if (!live()) return '';
+  const p = sel.properties, mo = parseMotion(sel), key = EV[p.event].key;
+  const list = named().filter(x => x.eta).sort((a, b) => CAT[a.cat].pri - CAT[b.cat].pri || a.eta - b.eta).slice(0, 8)
+    .sort((a, b) => a.eta - b.eta);
+  const other = list.length ? [] : named().slice(0, 8);
+  const tags = $('states').value.toUpperCase().split(',').map(x => x.trim()).filter(Boolean).map(x => '#' + x.toLowerCase() + 'wx');
+  return [
+    DEMO ? 'SAMPLE - NOT A REAL WARNING' : '',
+    `${key === 'TOR' ? '🌪️' : key === 'SVR' ? '⛈️' : '🌊'} ${titleOf(sel).toUpperCase()}`,
+    p.areaDesc || '',
+    `Until ${fmtT(new Date(p.expires))} ${new Date(p.expires).toLocaleDateString([], {weekday:'long', month:'short', day:'numeric'})}`,
+    mo && mo.kmh > 0 ? `Moving ${DIRS[Math.round(mo.to / 45) % 8]} at ${Math.round(mo.kmh / 1.609344)} mph` : '',
+    list.length ? '\nIn the path (times are estimates):\n' + list.map(x => `• ${x.name}, ${fmtT(x.eta)}`).join('\n') : '',
+    other.length ? '\nIn the warned area:\n' + other.map(x => '• ' + x.name).join('\n') : '',
+    '\n' + TIPS[key][0].replace('TAKE SHELTER NOW', 'Take shelter now') + '. ' + (key === 'TOR' ? TIPS[key][1] + '.' : ''),
+    '\n' + [...tags, '#CarolinaWeatherGroup'].join(' '),
+  ].filter(Boolean).join('\n').trim();
+}
+function downloadSquare() {
+  if (!live()) { status('No active warning to post'); return; }
+  const out = document.createElement('canvas'); out.width = out.height = 1080;
+  const c = out.getContext('2d'), p = sel.properties, key = EV[p.event].key;
+  clean = true; draw();
+  c.drawImage(cv, 0, 0, MAPW - 8, 870, 0, 200, 1080, 758);
+  clean = false; draw();
+  c.fillStyle = BLUE; c.fillRect(0, 0, 1080, 200);
+  c.fillStyle = '#fff'; c.fillRect(0, 0, 250, 200);
+  if (LOGO.complete && LOGO.width) {
+    const k = Math.min(226 / LOGO.width, 176 / LOGO.height);
+    c.drawImage(LOGO, (250 - LOGO.width * k) / 2, (200 - LOGO.height * k) / 2, LOGO.width * k, LOGO.height * k);
+  }
+  const text = (t, x, y, size, ink, max, outline) => {
+    c.font = `900 ${size}px ${FONT}`;
+    while (c.measureText(t).width > max && size > 20) { size -= 2; c.font = `900 ${size}px ${FONT}`; }
+    c.textAlign = 'center'; c.lineJoin = 'round';
+    if (outline) { c.lineWidth = 9; c.strokeStyle = '#fff'; c.strokeText(t, x, y); }
+    c.fillStyle = ink; c.fillText(t, x, y);
+  };
+  text(titleOf(sel).toUpperCase(), 665, 100, 68, key === 'TOR' ? '#d7141c' : '#fff', 790, key === 'TOR');
+  text('UNTIL ' + fmtT(new Date(p.expires)), 665, 165, 44, '#fff', 790);
+  c.fillStyle = NAVY; c.fillRect(0, 958, 1080, 122);
+  text(TIPS[key][0].toUpperCase(), 540, 1014, 34, '#fff', 1030);
+  text('AS OF ' + fmtT(Date.now()) + ' ' + new Date().toLocaleDateString([], {month:'short', day:'numeric'}).toUpperCase(), 540, 1058, 24, '#c9d8f2', 1030);
+  out.toBlob(b => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(b);
+    a.download = 'cwg-' + key.toLowerCase() + '-square-' + Date.now() + '.png';
+    a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  });
+}
+let capFor = '';
+function fillCaption(force) {   // keeps your edits until the warning changes
+  const k = live() ? sel.id + '|' + Object.keys(places).length : '';
+  if (force || k !== capFor) { capFor = k; $('cap').value = caption(); }
+}
+$('say').onclick = speak;
+$('hush').onclick = () => { if (window.speechSynthesis) speechSynthesis.cancel(); $('autoSay').checked = false; };
+$('social').onclick = downloadSquare;
+$('capCopy').onclick = () => {
+  $('cap').select();
+  if (navigator.clipboard) navigator.clipboard.writeText($('cap').value).then(() => status('Caption copied'), () => status('Copy the caption from the box'));
+};
+
 /* ---------- start ---------- */
 (async function init() {
   if (document.fonts) document.fonts.load('900 40px "Source Sans 3"').then(schedule, () => {});
   await loadAlerts();
   setInterval(loadAlerts, 60000);
-  setInterval(draw, 30000);
+  setInterval(draw, 4000);
   if (OBS) {
     const sec = Math.max(4, +(Q.get('cycle') || 10)); let ti = 0;
     setInterval(() => {
