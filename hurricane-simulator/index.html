@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Hurricane simulator</title>
-<meta name="claude:search" content="Interactive hurricane simulator from the Carolina Weather Group. Drag wind shear, dry air, trough, ocean and storm controls and watch a satellite-style storm strengthen, weaken, tilt or fall apart, with an intensity chart, a factor breakdown and a side view. Tropical cyclone intensity dashboard and teaching tool with one-tap scenarios, in blue and white.">
+<meta name="claude:search" content="Interactive hurricane simulator from the Carolina Weather Group. Type a storm scenario in plain words, or drag wind shear, dry air, trough, ocean and storm controls and watch a satellite-style storm strengthen, weaken, tilt or fall apart, with an intensity chart, a factor breakdown and a side view. Tropical cyclone intensity dashboard and teaching tool with one-tap scenarios, in blue and white.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@500;600;700&display=swap">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#e6ebf2,#071530);--card:light-dark(#fff,#0f2349);--ink:light-dark(#0b2550,#eef4ff);--mut:light-dark(#3c5075,#a9bbdc);--line:light-dark(#cdd7e6,#274274);--blue:light-dark(#0a3d91,#6cb0ff);--up:light-dark(#1565e6,#4a90f0);--dn:light-dark(#c8461b,#f0793f);--gold:#ffc928}
@@ -17,10 +17,16 @@ button,select{font:600 16px Barlow,'Segoe UI',Arial,sans-serif;color:inherit;min
 <style>
 header{background:linear-gradient(90deg,#062a66,#0a3d91);border-bottom:5px solid #4a90f0;color:#fff;display:flex;align-items:center;gap:16px;padding:8px 20px}
 header h1{font-size:clamp(28px,3.4vw,42px);font-weight:800;flex:1}header img{height:60px;display:block}
+#write{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px 12px;align-items:center;padding:12px 16px 2px;background:#0a3d91;color:#fff}#write label{font-weight:700}
+#write textarea{font:500 16px/1.35 Barlow,'Segoe UI',Arial,sans-serif;width:100%;height:58px;resize:vertical;border:0;border-radius:8px;padding:7px 11px;background:#fff;color:#0b2550}#write textarea::placeholder{color:#5c6f93}
+#write button{background:var(--gold);color:#0b2550;border:0;padding:0 20px;min-height:58px;font-size:18px;font-weight:700}#write button:disabled{opacity:.7;cursor:wait}
+#plan{background:#0a3d91;color:#fff;padding:8px 16px 0}#chips{display:flex;flex-wrap:wrap;gap:6px}#chips button{background:#0c1b3d;color:#fff;border:1px solid #4a90f0;padding:5px 12px;font-size:15px;text-align:left;line-height:1.25}#chips b{color:var(--gold);margin-right:7px}#chips button[aria-current=true]{background:#1565e6}#note{margin:6px 0 0;font-size:15px}#note:empty{display:none}
+@media(max-width:1000px){#write textarea{height:80px}}
+@media(max-width:700px){#write{grid-template-columns:minmax(0,1fr)}#write textarea{height:96px}#write button{min-height:46px}}
 #pre{display:flex;gap:7px;overflow-x:auto;padding:10px 16px;background:#0a3d91;scrollbar-width:thin}
 #pre button{flex:none;background:#fff;color:#0a3d91;border:0;padding:0 11px;font-size:15px}#pre button[aria-pressed=true]{background:var(--gold);color:#0b2550}
 #app{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:14px;padding:14px 16px 24px;max-width:1920px;margin:auto}
-#stage{position:relative;height:clamp(300px,calc(100vh - 566px),820px);border-radius:12px;overflow:hidden;background:#06203f}
+#stage{position:relative;height:clamp(300px,calc(100vh - 640px),820px);border-radius:12px;overflow:hidden;background:#06203f}
 #stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #hud{position:absolute;left:12px;top:12px;color:#fff;border-radius:10px;overflow:hidden;background:#0c1b3dee;min-width:178px}
 #cat{padding:5px 14px;font-size:24px;font-weight:800;color:#0b2550}#cat.w{color:#fff}
@@ -33,6 +39,8 @@ header h1{font-size:clamp(28px,3.4vw,42px);font-weight:800;flex:1}header img{hei
 @media(max-width:560px){#tabs button{padding:0 9px;font-size:14px}#hud{min-width:0;top:62px}#wind{font-size:38px}#wind small{font-size:18px}#cat{font-size:19px}#pr{font-size:14px}header img{height:46px}}
 </style>
 <header><h1>Hurricane simulator</h1><img src="cwg-logo.png" alt="Carolina Weather Group"></header>
+<form id="write"><label for="text">Write a scenario</label><textarea id="text" rows="2" maxlength="700" placeholder="The storm is currently a Cat 2. It'll encounter dry air in 24 hours, then move into a more favorable environment with low shear."></textarea><button id="sim" type="submit">Simulate</button></form>
+<div id="plan" hidden><div id="chips" role="group" aria-label="What was simulated"></div><p id="note" aria-live="polite"></p></div>
 <div id="pre" role="group" aria-label="Scenarios"></div>
 <main id="app"><section id="left">
 <div id="film"><div id="stage"><canvas id="gl" role="img" aria-label="Simulated satellite view of the storm"></canvas><canvas id="ov" aria-hidden="true"></canvas>
@@ -84,7 +92,7 @@ header h1{font-size:clamp(28px,3.4vw,42px);font-weight:800;flex:1}header img{hei
 .c input{grid-column:1/-1;width:100%;height:32px;margin:0;accent-color:var(--blue);cursor:pointer}
 .c select{background:var(--bg);border:1px solid var(--line);padding:0 8px}.off{opacity:.45}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.two button{background:var(--bg);border:1px solid var(--line)}.two button[aria-pressed=true]{background:#0a3d91;color:#fff}
-body.clean header h1{font-size:30px}body.clean #ctl,body.clean #panels,body.clean #pre{display:none}body.clean #app{grid-template-columns:minmax(0,1fr);max-width:none}body.clean #stage{height:calc(100vh - 236px)}
+body.clean header h1{font-size:30px}body.clean #ctl,body.clean #panels,body.clean #pre,body.clean #write,body.clean #plan{display:none}body.clean #app{grid-template-columns:minmax(0,1fr);max-width:none}body.clean #stage{height:calc(100vh - 236px)}
 @media(max-width:1180px){#panels{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}#panels .card:first-child{grid-column:1/-1}}
 @media(max-width:900px){#app{grid-template-columns:minmax(0,1fr);padding:10px 12px 24px}#left{display:contents}#stage{position:sticky;top:0;z-index:3;height:clamp(250px,42vh,440px)}#bar,#scrub{margin:0}#ctl{order:1}#panels{order:2}#ctl{grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}}
 @media(max-width:600px){#panels{grid-template-columns:minmax(0,1fr)}}
@@ -94,11 +102,11 @@ footer{padding:14px 20px 24px;font-size:14px;color:var(--mut);max-width:1920px;m
 <footer><details><summary>Simulated storm for teaching, not a forecast</summary>
 <p>Winds follow the logistic growth equation behind NHC's LGEM guidance (<a href="https://doi.org/10.1175/2008MWR2513.1">DeMaria 2009</a>). The ceiling set by water temperature is from DeMaria and Kaplan (1994), and weakening over land is from Kaplan and DeMaria (1995). How strongly shear, dry air, troughs and cooler water push on the storm is hand-tuned to look realistic, and central pressure is estimated from wind.</p>
 <p>Cloud texture from a NASA image of Hurricane Florence. Created by Ricky Matthews for the Carolina Weather Group.</p></details></footer>
-<script src="sim.js"></script><script src="florence.js"></script><script src="storm-view.js"></script>
+<script src="sim.js"></script><script src="scenario.js"></script><script src="florence.js"></script><script src="storm-view.js"></script>
 <script>
 {
 const $=i=>document.getElementById(i), {cl,sm}=Sim, Q=new URLSearchParams(location.search), calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
-let unit='mph', mode=0, playing=false, speed=1, preset='shear', s, s0, hist=[], ghost=[], fut=[], T=200, dirty=true, view=null, drag=false, saved={};
+let unit='mph', mode=0, playing=false, speed=1, preset='shear', s, s0, hist=[], ghost=[], fut=[], T=200, dirty=true, view=null, drag=false, saved={}, plan=null;
 const w=v=>Math.round(v*(unit==='mph'?1.15078:1)), w5=v=>Math.round(v*(unit==='mph'?1.15078:1)/5)*5, F=c=>Math.round(c*1.8+32)+'°F';
 const DIR=[[0,'North'],[45,'Northeast'],[90,'East'],[135,'Southeast'],[180,'South'],[225,'Southwest'],[270,'West'],[315,'Northwest']];
 const pct=v=>Math.round(v)+'%', mi=v=>v<15?'Over storm':Math.round(v/10)*10+' mi', wu=v=>w(v)+' '+(unit==='mph'?'mph':'kt');
@@ -115,8 +123,11 @@ const snap=()=>hist.push(Sim.clone(s));
 const later=()=>{ const n=hist[hist.length-1]; return n&&n.t>s.t?[[s.t,s.V],...hist.filter(h=>h.t>s.t).map(h=>[h.t,h.V]),...Sim.path(n).slice(1)]:Sim.path(s) };
 function refresh(){ fut=later(); dirty=true }
 function load(id,play){
-  const p=Sim.PRE.find(x=>x.id===id)||Sim.PRE[1]; preset=p.id; s=Sim.start(p.V,p.c,p.r); s0=Sim.clone(s); hist=[]; snap();
-  ghost=Sim.path(Sim.start(p.V,Sim.PRE[0].c)); playing=play; refresh();
+  const p=Sim.PRE.find(x=>x.id===id)||Sim.PRE[1]; plan=null; showPlan(); begin(p.id,p.V,p.c,p.r,play);
+}
+function begin(id,V,c,ramps,play){
+  preset=id; s=Sim.start(V,c,ramps); s0=Sim.clone(s); hist=[]; snap();
+  ghost=Sim.path(Sim.start(V,Sim.PRE[0].c)); playing=play; refresh();
 }
 function adv(to){ while(s.t<to-1e-6&&s.t<Sim.END){ Sim.step(s); if(s.t<=hist[hist.length-1].t){ const k=hist.find(h=>h.t===s.t); if(k) s=Sim.clone(k) } else if(s.t%1===0) snap() } }   // replay the recorded run, or record a new one
 function seek(t){ t=Math.round(cl(t,0,Sim.END)); T+=(t-s.t)*.25; if(t<s.t) s=Sim.clone(hist.filter(x=>x.t<=t).pop()); adv(t); refresh() }   // clouds turn with the timeline
@@ -132,6 +143,27 @@ $('erc').onclick=()=>{ if(s.V>=83&&!s.c.land){ s.erc=0; change('V',s.V) } };
 $('land').onclick=()=>change('land',s.c.land?0:1);
 $('pre').onclick=e=>{ const b=e.target.closest('button'); if(b) load(b.dataset.p,true) };
 $('tabs').onclick=e=>{ const b=e.target.closest('button'); if(b){ mode=+b.dataset.m; dirty=true } };
+// ---- written scenarios: Claude reads them in the Claude artifact, scenario.js reads them everywhere else
+const when=h=>h?'Hour '+Math.round(h):'Now';
+function showPlan(){
+  $('plan').hidden=!plan; $('chips').replaceChildren(); $('note').textContent=plan?plan.note.join(' '):''; if(!plan) return;
+  for(const c of plan.chips){ const b=document.createElement('button'), t=document.createElement('b'); b.type='button'; b.dataset.h=c.at; t.textContent=when(c.at); b.append(t,c.t+(c.guess?' (my guess on timing)':'')); $('chips').append(b) }
+}
+$('chips').onclick=e=>{ const b=e.target.closest('button'); if(b) scrub(+b.dataset.h) };
+let sample=null; window.claude?.use?.('sample').then(x=>{ sample=x },()=>{});
+function simulate(r,play=true){ const p=Scenario.compile(r,Sim.BASE); plan={chips:p.chips,note:p.note}; showPlan(); begin('custom',p.V,p.c,p.ramps,play) }
+let busy=0;
+async function submit(){
+  const text=$('text').value.trim()||$('text').placeholder; $('text').value=text; let r=null; if(busy) return;
+  if(sample){
+    busy=1; $('sim').disabled=true; $('sim').textContent='Reading…'; const ac=new AbortController(), to=setTimeout(()=>ac.abort(),45000);
+    try{ r=Scenario.fromClaude(await sample.json(Scenario.PROMPT+JSON.stringify(text),{signal:ac.signal})) }catch(x){ if(x?.code==='not_granted') sample=null }
+    clearTimeout(to); busy=0; $('sim').disabled=false; $('sim').textContent='Simulate';
+  }
+  simulate(r||Scenario.read(text));
+}
+$('write').onsubmit=e=>{ e.preventDefault(); submit() };
+$('text').onkeydown=e=>{ if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){ e.preventDefault(); submit() } };
 const toggle=()=>{ if(s.t>=Sim.END) restart(); playing=!playing; dirty=true }, restart=()=>{ s=Sim.clone(s0); hist=[]; snap(); refresh() };
 $('play').onclick=toggle; $('reset').onclick=()=>{ restart(); playing=true };
 $('spd').onclick=e=>{ const b=e.target.closest('button'); if(b){ speed=+b.dataset.x; playing=playing||s.t<Sim.END; dirty=true } };
@@ -148,7 +180,7 @@ $('full').onclick=()=>full(!film.classList.contains('fs'));
 document.addEventListener('fullscreenchange',()=>{ if(!document.fullscreenElement&&film.classList.contains('fs')) full(false) });
 for(const x of ['pointermove','pointerdown','focusin','input']) film.addEventListener(x,wake);
 new ResizeObserver(()=>film.style.setProperty('--dk',$('deck').offsetHeight+'px')).observe($('deck'));
-addEventListener('keydown',e=>{ if(e.key==='Escape'&&film.classList.contains('fs')) full(false); if(e.key==='f'&&!e.ctrlKey&&!e.metaKey&&e.target.tagName!=='SELECT') full(!film.classList.contains('fs')); if(/SELECT|BUTTON|SUMMARY/.test(e.target.tagName)) return; if(e.target.type!=='range'&&/^Arrow(Left|Right)$/.test(e.key)){ e.preventDefault(); scrub(Math.round(s.t)+(e.key==='ArrowLeft'?-1:1)) } if(e.key===' '){ e.preventDefault(); toggle() } });
+addEventListener('keydown',e=>{ if(e.key==='Escape'&&film.classList.contains('fs')) full(false); if(e.key==='f'&&!e.ctrlKey&&!e.metaKey&&!/SELECT|TEXTAREA/.test(e.target.tagName)) full(!film.classList.contains('fs')); if(/SELECT|BUTTON|SUMMARY|TEXTAREA/.test(e.target.tagName)) return; if(!/range|textarea/.test(e.target.type)&&/^Arrow(Left|Right)$/.test(e.key)){ e.preventDefault(); scrub(Math.round(s.t)+(e.key==='ArrowLeft'?-1:1)) } if(e.key===' '){ e.preventDefault(); toggle() } });
 
 // ---- what is driving it
 const ROWS=[['fuel','Ocean fuel'],['out','Outflow'],['shear','Wind shear'],['dry','Dry air'],['eye','New eyewall'],['land','Land']];
@@ -233,6 +265,7 @@ function ui(){
   for(const [,r] of G) for(const [k,,a,b,,f,dep] of r){ const v=k==='V'?s.V:s.c[k], el=$(k); if(document.activeElement!==el||playing||+el.value!==v) el.value=v; if(f) $('o-'+k).textContent=k==='V'?w5(v)+' '+(unit==='mph'?'mph':'kt'):f(v); if(dep) el.parentNode.classList.toggle('off',!s.c[dep]) }
   $('land').setAttribute('aria-pressed',!!s.c.land); $('land').textContent=s.c.land?'Back over water':'Move over land'; $('erc').disabled=s.V<83||!!s.c.land; $('erc').classList.toggle('off',$('erc').disabled);
   document.querySelectorAll('#pre button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.p===preset)); document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.m===mode));
+  if(plan){ let k=null; for(const b of $('chips').children){ if(+b.dataset.h<=s.t+.01) k=b } for(const b of $('chips').children) b.setAttribute('aria-current',b===k) }
   why(p,tot); chart();
 }
 function paint(){
@@ -249,11 +282,11 @@ function frame(t){
   if(!document.hidden) paint();
 }
 const boot=d=>{
-  load(Q.get('scenario')||'shear',false); if(d&&d.s){ s=d.s; s0=d.s0; preset=d.preset; hist=s.t>0?[Sim.clone(s0),Sim.clone(s)]:[Sim.clone(s)]; mode=d.mode; speed=d.speed||1; unit=d.unit; $('unit').value=unit; refresh() } 
-  if(Q.get('view')) mode=['visible','infrared','vapor'].indexOf(Q.get('view')); if(mode<0) mode=0; if(Q.has('clean')) clean(true); if(Q.has('full')){ full(true,false); film.classList.add('idle') } speed=[1,2,4,8].includes(+Q.get('speed'))?+Q.get('speed'):speed; playing=d&&d.s?!!d.playing:Q.has('scenario')?Q.has('play'):!calm; requestAnimationFrame(frame);
+  load(Q.get('scenario')||'shear',false); if(Q.get('text')){ $('text').value=Q.get('text').slice(0,700); simulate(Scenario.read($('text').value),false) } if(d&&d.text) $('text').value=d.text; if(d&&d.s){ plan=d.plan||null; showPlan(); s=d.s; s0=d.s0; preset=d.preset; hist=s.t>0?[Sim.clone(s0),Sim.clone(s)]:[Sim.clone(s)]; mode=d.mode; speed=d.speed||1; unit=d.unit; $('unit').value=unit; refresh() } 
+  if(Q.get('view')) mode=['visible','infrared','vapor'].indexOf(Q.get('view')); if(mode<0) mode=0; if(Q.has('clean')) clean(true); if(Q.has('full')){ full(true,false); film.classList.add('idle') } speed=[1,2,4,8].includes(+Q.get('speed'))?+Q.get('speed'):speed; playing=d&&d.s?!!d.playing:Q.has('scenario')||Q.has('text')?Q.has('play'):!calm; requestAnimationFrame(frame);
 };
 window.SIM={get s(){return s},seek,load,set mode(m){mode=m;dirty=true},change};
-const h=window.claude?.hot; h?.snapshot?.(()=>({s,s0,preset,mode,unit,speed,playing}));
+const h=window.claude?.hot; h?.snapshot?.(()=>({s,s0,preset,mode,unit,speed,playing,plan,text:$('text').value}));
 new ResizeObserver(()=>{dirty=true}).observe($('chart'));
 const im=new Image(); im.onload=()=>{ try{ view=StormView($('gl'),im) }catch(x){ console.error(x) } if(!view) document.querySelector('#say b').textContent='This browser cannot draw the satellite view' }; im.src=window.FLORENCE;
 h?.ready?h.ready(boot):boot(h?.data);
