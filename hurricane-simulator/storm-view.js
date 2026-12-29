@@ -54,7 +54,7 @@ void main(){
   hi=max(hi*(1.-et*.35),tband*.92); float hgt=max(max(m.g,cdo*.95),tband*.62);
   float dry=clamp(max(max(da,td*.9),max(dm*(.45+W*.6),amb*.55*smoothstep(.5,1.1,rr))),0.,1.);
   // land slides in from the west
-  float lx=mix(-3.6,2.6,land), lm=smoothstep(.012,-.012,p.x+.35*p.y-lx+.5*(fbm(vec2(p.y*1.3,2.))-.5)+.05*(n2-.5));
+  float lx=mix(-7.,6.,land), lm=smoothstep(.012,-.012,p.x+.35*p.y-lx+.5*(fbm(vec2(p.y*1.3,2.))-.5)+.05*(n2-.5));
   vec3 col;
   if(mode==0){
     vec3 sea=mix(vec3(.055,.13,.22),vec3(.02,.20,.36),sst)*(.86+.28*n); sea+=.012*vn(p*60.+T*.3);
