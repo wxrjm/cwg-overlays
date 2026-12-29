@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hurricane simulator</title>
+<meta name="claude:search" content="Interactive hurricane simulator from the Carolina Weather Group. Drag wind shear, dry air, trough, ocean and storm controls and watch a satellite-style storm strengthen, weaken, tilt or fall apart, with an intensity chart, a factor breakdown and a side view. Tropical cyclone intensity dashboard and teaching tool with one-tap scenarios, in blue and white.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@500;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e6ebf2,#071530);--card:light-dark(#fff,#0f2349);--ink:light-dark(#0b2550,#eef4ff);--mut:light-dark(#3c5075,#a9bbdc);--line:light-dark(#cdd7e6,#274274);--blue:light-dark(#0a3d91,#6cb0ff);--up:light-dark(#1565e6,#4a90f0);--dn:light-dark(#c8461b,#f0793f);--gold:#ffc928}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.4 Barlow,'Segoe UI',Arial,sans-serif;overflow-x:clip}
+h1,h2,b.big,.cond{font-family:'Barlow Condensed','Arial Narrow',sans-serif;line-height:1.05;margin:0}
+h2{font-size:22px;font-weight:700}
+button,select{font:600 16px Barlow,'Segoe UI',Arial,sans-serif;color:inherit;min-height:44px;border-radius:8px;cursor:pointer}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header{background:linear-gradient(90deg,#062a66,#0a3d91);border-bottom:5px solid #4a90f0;color:#fff;display:flex;align-items:center;gap:16px;padding:8px 20px}
+header h1{font-size:clamp(28px,3.4vw,42px);font-weight:800;flex:1}header img{height:60px;display:block}
+#pre{display:flex;gap:7px;overflow-x:auto;padding:10px 16px;background:#0a3d91;scrollbar-width:thin}
+#pre button{flex:none;background:#fff;color:#0a3d91;border:0;padding:0 11px;font-size:15px}#pre button[aria-pressed=true]{background:var(--gold);color:#0b2550}
+#app{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:14px;padding:14px 16px 24px;max-width:1920px;margin:auto}
+#stage{position:relative;height:clamp(300px,calc(100vh - 510px),820px);border-radius:12px;overflow:hidden;background:#06203f}
+#stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#hud{position:absolute;left:12px;top:12px;color:#fff;border-radius:10px;overflow:hidden;background:#0c1b3dee;min-width:178px}
+#cat{padding:5px 14px;font-size:24px;font-weight:800;color:#0b2550}#cat.w{color:#fff}
+#wind{padding:4px 14px 0;font-size:54px;font-weight:800}#wind small{font-size:24px;margin-left:5px}
+#pr{padding:0 14px 9px;font-size:16px;font-weight:600;color:#cfe0ff}
+#say{position:absolute;left:12px;right:12px;bottom:12px;display:flex;pointer-events:none}
+#say b{background:#0c1b3dee;color:#fff;padding:8px 16px;border-radius:9px;font-size:clamp(19px,2vw,27px);font-weight:700;border-left:0}
+#tabs{position:absolute;right:12px;top:12px;display:flex;background:#0c1b3dee;border-radius:9px;padding:3px}
+#tabs button{border:0;background:none;color:#fff;padding:0 13px;min-height:38px;border-radius:7px}#tabs button[aria-pressed=true]{background:#fff;color:#0a3d91}
+@media(max-width:560px){#tabs button{padding:0 9px;font-size:14px}#hud{min-width:0;top:62px}#wind{font-size:38px}#wind small{font-size:18px}#cat{font-size:19px}#pr{font-size:14px}header img{height:46px}}
+</style>
+<header><h1>Hurricane simulator</h1><img src="cwg-logo.png" alt="Carolina Weather Group"></header>
+<div id="pre" role="group" aria-label="Scenarios"></div>
+<main id="app"><section id="left">
+<div id="stage"><canvas id="gl" role="img" aria-label="Simulated satellite view of the storm"></canvas><canvas id="ov" aria-hidden="true"></canvas>
+<div id="hud"><div id="cat" class="cond"></div><div id="wind" class="cond"></div><div id="pr"></div></div>
+<div id="tabs" role="group" aria-label="Satellite view"><button data-m="0">Visible</button><button data-m="1">Infrared</button><button data-m="2">Water vapor</button></div>
+<div id="say"><b class="cond" aria-live="polite"></b></div></div>
+<style>
+#bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0}
+#bar button,#bar select{background:var(--card);border:1px solid var(--line);padding:0 14px}#bar #play{background:#0a3d91;color:#fff;border-color:#0a3d91;min-width:92px}
+#clock{font-size:24px;font-weight:700;margin-inline:6px;font-variant-numeric:tabular-nums}.sp{flex:1}
+#panels{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr) minmax(0,1fr);gap:14px}
+.card{background:var(--card);border-radius:12px;padding:12px 14px}
+#chart{display:block;width:100%;height:214px;touch-action:pan-y;cursor:ew-resize}#chart text{font:600 13px Barlow,Arial,sans-serif;fill:var(--mut)}
+.key{display:flex;flex-wrap:wrap;gap:2px 14px;font-size:13px;font-weight:600;color:var(--mut)}.key i{display:inline-block;width:20px;border-top:3px solid var(--blue);vertical-align:4px;margin-right:5px}.key .p{border-top-style:dashed}.key .g{border-top:2px solid var(--mut)}
+#why{display:grid;gap:7px;margin-top:10px}.f{display:grid;grid-template-columns:104px minmax(0,1fr) 44px;gap:8px;align-items:center;font-size:15px;font-weight:600}
+.f div{position:relative;height:18px;background:linear-gradient(var(--mut),var(--mut)) 50% 0/1px 100% no-repeat}.f i{position:absolute;top:1px;bottom:1px}.f i.u{left:50%;background:var(--up);border-radius:0 4px 4px 0}.f i.d{right:50%;background:var(--dn);border-radius:4px 0 0 4px}
+.f span:last-child{text-align:right;font-variant-numeric:tabular-nums}.f.tot{border-top:1px solid var(--line);padding-top:7px;font-weight:700}
+.sub{font-size:13px;font-weight:600;color:var(--mut);margin:2px 0 0}
+#side{display:block;width:100%;height:232px;border-radius:8px;margin-top:8px}
+</style>
+<div id="bar"><button id="play">Play</button><button id="reset">Restart</button><span id="clock" class="cond"></span><span class="sp"></span>
+<select id="spd" aria-label="Playback speed"><option value="2">Slow</option><option value="4" selected>Normal</option><option value="9">Fast</option></select>
+<select id="unit" aria-label="Wind units"><option value="mph">mph</option><option value="kt">knots</option></select>
+<button id="hide" aria-pressed="false">Presenter view</button></div>
+<div id="panels">
+<div class="card"><h2>Storm strength</h2><svg id="chart" role="img" aria-label="Wind speed over seven days. Drag to move through time."></svg><div class="key"><span><i></i>This storm</span><span><i class="p"></i>If nothing else changes</span><span><i class="g"></i>In a perfect setup</span></div></div>
+<div class="card"><h2>What is driving it</h2><p class="sub" id="whyu"></p><div id="why"></div></div>
+<div class="card"><h2>Side view</h2><canvas id="side" role="img" aria-label="Slice through the storm showing tilt, dry air and warm water depth"></canvas></div>
+</div></section>
+<style>
+#ctl{display:grid;gap:12px;align-content:start}
+#ctl h2{margin-bottom:8px;color:var(--blue)}
+.c{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 8px;font-weight:600;margin-top:4px}.c output{font-weight:700;font-variant-numeric:tabular-nums}
+.c input{grid-column:1/-1;width:100%;height:32px;margin:0;accent-color:var(--blue);cursor:pointer}
+.c select{background:var(--bg);border:1px solid var(--line);padding:0 8px}.off{opacity:.45}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.two button{background:var(--bg);border:1px solid var(--line)}.two button[aria-pressed=true]{background:#0a3d91;color:#fff}
+body.clean header h1{font-size:30px}body.clean #ctl,body.clean #panels,body.clean #pre{display:none}body.clean #app{grid-template-columns:minmax(0,1fr);max-width:none}body.clean #stage{height:calc(100vh - 176px)}
+@media(max-width:1180px){#panels{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}#panels .card:first-child{grid-column:1/-1}}
+@media(max-width:900px){#app{grid-template-columns:minmax(0,1fr);padding:10px 12px 24px}#left{display:contents}#stage{position:sticky;top:0;z-index:3;height:clamp(250px,42vh,440px)}#bar{margin:0}#ctl{order:1}#panels{order:2}#ctl{grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}}
+@media(max-width:600px){#panels{grid-template-columns:minmax(0,1fr)}}
+footer{padding:14px 20px 24px;font-size:14px;color:var(--mut);max-width:1920px;margin:auto}footer a{color:var(--blue)}footer p{margin:6px 0;max-width:100ch}summary{cursor:pointer;font-weight:600;min-height:32px}
+</style>
+<aside id="ctl" aria-label="Controls"></aside></main>
+<footer><details><summary>Simulated storm for teaching, not a forecast</summary>
+<p>Winds follow the logistic growth equation behind NHC's LGEM guidance (<a href="https://doi.org/10.1175/2008MWR2513.1">DeMaria 2009</a>). The ceiling set by water temperature is from DeMaria and Kaplan (1994), and weakening over land is from Kaplan and DeMaria (1995). How strongly shear, dry air, troughs and cooler water push on the storm is hand-tuned to look realistic, and central pressure is estimated from wind.</p>
+<p>Cloud texture from a NASA image of Hurricane Florence. Created by Ricky Matthews for the Carolina Weather Group.</p></details></footer>
+<script src="sim.js"></script><script src="florence.js"></script><script src="storm-view.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i), {cl,sm}=Sim, Q=new URLSearchParams(location.search), calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+let unit='mph', mode=0, playing=false, preset='shear', s, s0, hist=[], ghost=[], fut=[], T=20, dirty=true, view=null, drag=false, saved={};
+const w=v=>Math.round(v*(unit==='mph'?1.15078:1)), w5=v=>Math.round(v*(unit==='mph'?1.15078:1)/5)*5, F=c=>Math.round(c*1.8+32)+'°F';
+const DIR=[[0,'North'],[45,'Northeast'],[90,'East'],[135,'Southeast'],[180,'South'],[225,'Southwest'],[270,'West'],[315,'Northwest']];
+const pct=v=>Math.round(v)+'%', mi=v=>v<15?'Over storm':Math.round(v/10)*10+' mi', wu=v=>w(v)+' '+(unit==='mph'?'mph':'kt');
+const G=[['Wind shear',[['shear','Shear speed',0,60,1,wu],['sdir','Blowing from',DIR]]],
+ ['Dry air',[['dryA','Dry air ahead',0,100,5,pct],['dryD','Distance to dry air',0,1500,10,mi,'dryA'],['wrap','Dry air wrapped in',0,100,5,pct],['rh','Humidity around storm',30,80,1,pct]]],
+ ['Trough',[['trA','Trough strength',0,100,5,v=>v?pct(v):'None'],['trD','Distance to trough',0,1800,10,mi,'trA'],['out','Upper-level outflow',-100,100,10,v=>v<-30?'Poor':v>30?'Great':'Average']]],
+ ['Ocean',[['sst','Water temperature',22,31,.1,F],['ohc','Depth of warm water',0,100,5,v=>v<30?'Shallow':v>70?'Deep':'Medium']]],
+ ['Storm',[['V','Current winds',20,170,1,wu],['speed','Forward speed',0,30,1,v=>v<1.5?'Stalled':wu(v)]]]];
+$('ctl').innerHTML=G.map(([h,r])=>`<section class="card"><h2>${h}</h2>${r.map(([k,l,a,b,st])=>Array.isArray(a)?`<label class="c" for="${k}"><span style="align-self:center">${l}</span><select id="${k}">${a.map(d=>`<option value="${d[0]}">${d[1]}</option>`).join('')}</select></label>`
+ :`<label class="c" for="${k}"><span>${l}</span><output id="o-${k}"></output><input type="range" id="${k}" min="${a}" max="${b}" step="${st}"></label>`).join('')}${h==='Storm'?'<div class="two"><button id="erc">New eyewall</button><button id="land" aria-pressed="false">Move over land</button></div>':''}</section>`).join('');
+$('pre').innerHTML=Sim.PRE.map(p=>`<button data-p="${p.id}">${p.n}</button>`).join('');
+
+const snap=()=>hist.push(Sim.clone(s));
+function refresh(){ fut=Sim.path(s); dirty=true }
+function load(id,play){
+  const p=Sim.PRE.find(x=>x.id===id)||Sim.PRE[1]; preset=p.id; s=Sim.start(p.V,p.c,p.r); s0=Sim.clone(s); hist=[]; snap();
+  ghost=Sim.path(Sim.start(p.V,Sim.PRE[0].c)); playing=play; refresh();
+}
+function adv(to){ while(s.t<to-1e-6&&s.t<Sim.END){ Sim.step(s); if(Math.abs(s.t-Math.round(s.t))<1e-6) snap() } }
+function seek(t){ t=Math.round(cl(t,0,Sim.END)); if(t<s.t){ const k=hist.filter(x=>x.t<=t); s=Sim.clone(k[k.length-1]); hist=k } else adv(t); refresh() }
+function change(k,v){
+  if(k==='V') s.V=v; else { s.c[k]=v; s.ramps=s.ramps.filter(r=>r.k!==k||r.done) }
+  if(k==='dryA'&&v>0&&s.c.dryD<20&&!saved.dry) s.c.dryD=saved.dry=700;
+  hist[hist.length-1]=s.t===hist[hist.length-1].t?Sim.clone(s):(hist.push(Sim.clone(s)),hist[hist.length-1]);
+  if(s.t===0){ s0=Sim.clone(s); if(k==='V') ghost=Sim.path(Sim.start(v,Sim.PRE[0].c)) } refresh();
+}
+for(const [,r] of G) for(const [k] of r) $(k).addEventListener('input',e=>change(k,+e.target.value));
+$('erc').onclick=()=>{ if(s.V>=83&&!s.c.land){ s.erc=0; change('V',s.V) } };
+$('land').onclick=()=>change('land',s.c.land?0:1);
+$('pre').onclick=e=>{ const b=e.target.closest('button'); if(b) load(b.dataset.p,true) };
+$('tabs').onclick=e=>{ const b=e.target.closest('button'); if(b){ mode=+b.dataset.m; dirty=true } };
+const toggle=()=>{ if(s.t>=Sim.END) restart(); playing=!playing; dirty=true }, restart=()=>{ s=Sim.clone(s0); hist=[]; snap(); refresh() };
+$('play').onclick=toggle; $('reset').onclick=()=>{ restart(); playing=false };
+$('unit').onchange=e=>{ unit=e.target.value; dirty=true };
+const clean=v=>{ document.body.classList.toggle('clean',v); $('hide').setAttribute('aria-pressed',v); $('hide').textContent=v?'Show controls':'Presenter view'; dirty=true };
+$('hide').onclick=()=>clean(!document.body.classList.contains('clean'));
+addEventListener('keydown',e=>{ if(/INPUT|SELECT|BUTTON|SUMMARY/.test(e.target.tagName)) return; if(e.key===' '){ e.preventDefault(); toggle() } });
+
+// ---- what is driving it
+const ROWS=[['fuel','Ocean fuel'],['out','Outflow'],['shear','Wind shear'],['dry','Dry air'],['eye','New eyewall'],['land','Land']];
+$('why').innerHTML=[...ROWS,['tot','Net']].map(([k,l])=>`<div class="f ${k==='tot'?'tot':''}" id="f-${k}"><span>${l}</span><div><i></i></div><span></span></div>`).join('');
+function why(p,tot){
+  const K=24, set=(k,v)=>{ const e=$('f-'+k), i=e.querySelector('i'), x=w(v*K); i.className=x>=0?'u':'d'; i.style.width=Math.min(50,Math.abs(x)/1.6)+'%'; e.lastChild.textContent=(x>0?'+':x<0?'−':'')+Math.abs(x) };
+  ROWS.forEach(([k])=>set(k,p[k])); set('tot',tot);
+}
+function say(p,e,tot){
+  const d=tot*24, names={shear:'shear is tilting the storm',dry:'dry air is choking the thunderstorms',eye:'a new eyewall is replacing the old one',land:'cut off from warm water',fuel:'the water is too cool'};
+  if(s.V<20) return 'The storm has fallen apart';
+  if(s.et>.6) return 'Merging with the trough and becoming extratropical';
+  const lead=d>=30?'Rapidly strengthening':d>5?'Strengthening':d<=-30?'Rapidly weakening':d<-5?'Weakening':'Holding steady';
+  if(d<=5){ const k=Object.keys(names).filter(k=>p[k]<-.12).sort((a,b)=>p[a]-p[b])[0]; 
+    if(k==='fuel') return lead+': '+(s.cool>1.1?'the storm churned up cooler water':s.V/Sim.mpi(e.T)>.97&&e.T>26.8?'at the limit for this water':names.fuel); return k?lead+': '+names[k]:lead }
+  if(e.boost>.25) return lead+': the trough is venting the storm'; if(p.shear+p.dry<-.35) return lead+', but '+(p.shear<p.dry?'shear':'dry air')+' is slowing it'; return lead+': warm water, light shear';
+}
+// ---- chart
+function chart(){
+  const el=$('chart'), W=el.clientWidth, H=el.clientHeight; if(!W) return; const L=34,R=W<520?6:92,Tp=8,Bt=22, top=170, X=t=>L+t/Sim.END*(W-L-R), Y=v=>H-Bt-Math.min(v,top)/top*(H-Bt-Tp);
+  const ln=a=>a.map((q,i)=>(i?'L':'M')+X(q[0]).toFixed(1)+' '+Y(q[1]).toFixed(1)).join(''), step=unit==='mph'?50:40, k=unit==='mph'?1.15078:1;
+  let o=''; const th=[0,34,64,83,96,113,137,170];
+  Sim.CATS.forEach((c,i)=>{ const y=Y(th[i+1]), h=Y(th[i])-y; o+=`<rect x="${L}" y="${y}" width="${W-L-R}" height="${Math.max(0,h-1)}" fill="${c[2]}" opacity=".17"/>`; if(R>50) o+=`<rect x="${W-R+4}" y="${y}" width="5" height="${Math.max(0,h-2)}" rx="2" fill="${c[2]}"/><text x="${W-R+14}" y="${y+h/2+4.5}">${i<1?'Depression':i<2?'Trop. storm':'Cat '+(i-1)}</text>` });
+  for(let v=0;v/k<=top;v+=step) o+=`<text x="${L-6}" y="${Y(v/k)+4}" text-anchor="end">${v}</text>`;
+  for(let d=0;d<=7;d++) o+=`<text x="${X(d*24)}" y="${H-5}" text-anchor="${d===7?'end':d?'middle':'start'}">${d?(W<520&&d%2?'':'Day '+d):'Start'}</text>`;
+  const past=hist.map(h=>[h.t,h.V]); past.push([s.t,s.V]);
+  o+=`<path d="${ln(ghost)}" fill="none" stroke="var(--mut)" stroke-width="1.5" opacity=".7"/><path d="${ln(fut)}" fill="none" stroke="var(--blue)" stroke-width="2" stroke-dasharray="5 5"/><path d="${ln(past)}" fill="none" stroke="var(--blue)" stroke-width="3.5" stroke-linejoin="round"/>
+  <path d="M${X(s.t)} ${Tp}V${H-Bt}" stroke="var(--ink)" stroke-width="1"/><circle cx="${X(s.t)}" cy="${Y(s.V)}" r="6" fill="${Sim.CATS[Sim.cat(s.V)][2]}" stroke="var(--card)" stroke-width="2"/>`;
+  if(hov!=null&&!drag){ const a=hov<s.t?past:fut, q=a.reduce((m,z)=>Math.abs(z[0]-hov)<Math.abs(m[0]-hov)?z:m), x=X(hov), r=x>W-R-110; o+=`<path d="M${x} ${Tp}V${H-Bt}" stroke="var(--mut)"/><rect x="${r?x-112:x+6}" y="${Tp}" width="106" height="24" rx="5" fill="var(--ink)"/><text x="${r?x-59:x+59}" y="${Tp+17}" text-anchor="middle" style="fill:var(--card)">Hour ${Math.round(hov)}: ${w5(q[1])} ${unit}</text>` }
+  el.innerHTML=o; el.X=x=>(x-L)/(W-L-R)*Sim.END;
+}
+let hov=null; const C=$('chart'), at=e=>cl(C.X(e.clientX-C.getBoundingClientRect().left),0,Sim.END);
+C.onpointerdown=e=>{ drag=true; playing=false; C.setPointerCapture(e.pointerId); seek(at(e)) }; C.onpointermove=e=>{ hov=at(e); if(drag) seek(hov); dirty=true };
+C.onpointerup=C.onpointercancel=()=>{ drag=false; dirty=true }; C.onpointerleave=()=>{ hov=null; dirty=true };
+// ---- overlay on the satellite view
+const fit=(c,max=2)=>{ const d=Math.min(devicePixelRatio||1,max), W=Math.round(c.clientWidth*d), H=Math.round(c.clientHeight*d); if(c.width!==W||c.height!==H){ c.width=W; c.height=H } return d };
+const scale=()=>{ const c=$('gl'); return Math.min(c.clientWidth/3.6,c.clientHeight/2.35) };
+const PT=Array.from({length:90},()=>[Math.random(),Math.random(),Math.random()]);
+function tag(g,t,x,y,W,H,bg='#0c1b3d',fg='#fff'){ g.font="700 19px 'Barlow Condensed','Arial Narrow',sans-serif"; const m=g.measureText(t).width+18; x=cl(x,m/2+10,W-m/2-10); y=cl(y,66,H-72); const hu=$('hud'); if(x-m/2<hu.offsetLeft+hu.offsetWidth+8&&y<hu.offsetTop+hu.offsetHeight+18) y=hu.offsetTop+hu.offsetHeight+24;
+  g.fillStyle=bg; g.beginPath(); g.roundRect(x-m/2,y-14,m,28,7); g.fill(); g.fillStyle=fg; g.textAlign='center'; g.textBaseline='middle'; g.fillText(t,x,y+1) }
+function arrow(g,x,y,ax,ay,len,wd,col){ const b=[-ay,ax], X=x+ax*len, Y=y+ay*len, h=wd*3.2; g.fillStyle=col; g.beginPath(); for(const [a,c] of [[0,-wd/2],[len-h,-wd/2],[len-h,-wd*1.5],[len,0],[len-h,wd*1.5],[len-h,wd/2],[0,wd/2]]) g.lineTo(x+ax*a+b[0]*c,y+ay*a+b[1]*c); g.fill() }
+function overlay(e){
+  const c=$('ov'), d=fit(c), g=c.getContext('2d'), W=c.clientWidth, H=c.clientHeight, k=scale(), cx=W/2, cy=H/2; g.setTransform(d,0,0,d,0,0); g.clearRect(0,0,W,H);
+  const a=cl((e.S-12)/28);                                  // upper-level wind streaks
+  if(a>0){ const D=Math.hypot(W,H), ux=e.ux, uy=-e.uy; g.lineCap='round'; g.strokeStyle='#ffd84d';
+    PT.forEach(([p,q,r],i)=>{ if(i>18+72*a) return; const f=(p+T*(.02+.10*a)*(.7+.6*r))%1, L=(26+62*a)*(.7+.6*r), x=cx+ux*(f-.5)*D-uy*(q-.5)*D, y=cy+uy*(f-.5)*D+ux*(q-.5)*D; g.globalAlpha=(.25+.5*a)*Math.sin(Math.PI*f); g.lineWidth=1.6+r*1.4; g.beginPath(); g.moveTo(x,y); g.lineTo(x-ux*L,y-uy*L); g.stroke() }); g.globalAlpha=1;
+    const m=Math.min(W,H)*.40, sx=cx-ux*m*1.15; let sy=cy-uy*m; const hu=$('hud'); if(sx-ux*30<hu.offsetLeft+hu.offsetWidth+10&&sy<hu.offsetTop+hu.offsetHeight+60) sy=hu.offsetTop+hu.offsetHeight+66; arrow(g,sx-ux*30,sy-uy*30,ux,uy,64+30*a,13,'#ffc928'); tag(g,'Shear '+wu(e.S),sx-ux*66,sy-uy*66+(Math.abs(ux)>.7?-30:0),W,H,'#ffc928','#0b2550') }
+  const hd=e.head*Math.PI/180, mx=Math.sin(hd), my=-Math.cos(hd);
+  if(s.c.speed>1.5&&!s.c.land){ const q=k*.62*s.size; arrow(g,cx+mx*q,cy+my*q,mx,my,26+s.c.speed*2.4,11,'#fff') }
+  const o=(290)*Math.PI/180, da=s.c.dryA/100; if(da>.05){ const q=Math.max(k*1.05,s.c.dryD/300*k+70); tag(g,'Dry air',cx+Math.sin(o)*Math.min(q,W*.46),cy+k*.42,W,H,'#8a5a1f') }
+  if(s.dry>.18&&s.c.wrap>10) tag(g,'Dry air wrapping in',cx+k*.55,cy+k*.62,W,H,'#8a5a1f');
+  if(s.c.trA>5){ const q=s.c.trD/300*k; tag(g,'Trough',cx-.86*Math.min(q,W*.5),cy-.51*q-20,W,H,'#1565e6') }
+  if(s.tilt>.45&&s.V>24) tag(g,'Exposed center',cx-e.ux*8,cy+k*.2,W,H);
+}
+// ---- side view: a slice along the shear direction
+const PF=Array.from({length:560},(_,i)=>{ const r=()=>Math.random(); return {side:i%2?1:-1,a:r(),b:r(),c:r(),k:i<230?0:i<470?1:2} });
+const puff=(()=>{ const c=document.createElement('canvas'); c.width=c.height=64; const g=c.getContext('2d'), r=g.createRadialGradient(32,28,2,32,32,32); r.addColorStop(0,'#fff'); r.addColorStop(.45,'rgba(236,243,252,.72)'); r.addColorStop(1,'rgba(200,216,236,0)'); g.fillStyle=r; g.fillRect(0,0,64,64); return c })();
+function side(e){
+  const c=$('side'), d=fit(c), g=c.getContext('2d'), W=c.clientWidth, H=c.clientHeight; if(!W) return; g.setTransform(d,0,0,d,0,0);
+  const sea=H*.74, top=26, h=sea-top, cx=W*.5, dr=Math.max(e.envDry,s.dry), sk=g.createLinearGradient(0,0,0,sea); sk.addColorStop(0,'#123f8c'); sk.addColorStop(1,'#8fbdf0'); g.fillStyle=sk; g.fillRect(0,0,W,sea);
+  const flip=e.ux<-.05?-1:1, X=(x,z)=>cx+x+flip*s.tilt*z*z*W*.30-flip*s.tilt*W*.08;                       // vortex leans downwind with height
+  if(dr>.05){ const q=g.createLinearGradient(0,top+h*.15,0,sea-h*.12); q.addColorStop(0,'rgba(196,140,62,0)'); q.addColorStop(.5,`rgba(196,140,62,${.85*dr})`); q.addColorStop(1,'rgba(196,140,62,0)'); g.fillStyle=q; g.fillRect(0,0,W,sea) }
+  if(s.c.land){ g.fillStyle='#4d6b34'; g.fillRect(0,sea,W,H-sea) } else { const t=cl((e.T-22)/8.5), mixc=(a,b)=>`rgb(${a.map((v,i)=>Math.round(v+(b[i]-v)*t))})`; g.fillStyle='#0b2f63'; g.fillRect(0,sea,W,H-sea); const dep=(H-sea)*(.14+.8*s.c.ohc/100)*(1-s.cool/7), q=g.createLinearGradient(0,sea,0,sea+dep*1.25); q.addColorStop(0,mixc([70,150,200],[240,92,40])); q.addColorStop(.7,mixc([50,120,180],[225,110,60])); q.addColorStop(1,'#0b2f63'); g.fillStyle=q; g.fillRect(0,sea,W,dep*1.25) }
+  const V=cl(s.V/140), eye=5+W*.022*sm(.45,.8,V)*(1+(s.size-1)*1.5), tall=h*(.42+.56*sm(.12,.75,V))*(1-.42*s.dry), sp=W*(.16+.24*V);
+  PF.forEach(p=>{ const t=(p.a+T*(.03+.05*V)*(p.k===0?1:.45))%1, up=p.side===-flip?1:0, er=(up?s.dry*.95+s.tilt*.75:s.dry*.55); let x,z,r,al=1;
+    if(p.k===0){ z=t; x=p.side*(eye+9+p.b*W*.045+z*z*W*.03); r=9+p.c*8; if(p.b<er*1.05) return; if(p.c>V*1.6+.15) return }
+    else if(p.k===1){ x=p.side*(eye+16+t*sp*(p.side===flip?1+s.tilt:1-s.tilt*.9)); z=.93+.05*p.b-.10*t*t; r=8+p.c*7*(1-t*.4); al=.85*(1-t*.75); if(p.c<er*.9||p.b>V*1.7+.12) return }
+    else { const b=Math.floor(p.b*3); x=p.side*(W*(.17+.10*b)+p.c*10-5); z=t*(.62-.12*b); r=7+p.c*5; al=.75; if(p.c<er*1.2||p.a>V*1.5+.2) return }
+    const y=sea-z*tall; al*=Math.min(1,t*8+(p.k===1?1:0))*(p.k?1:Math.min(1,(1-t)*6+.4)); g.globalAlpha=cl(al*.9); g.drawImage(puff,X(x,z)-r,y-r,r*2,r*2) }); g.globalAlpha=1;
+  const n=cl(e.S/45); if(e.S>9) for(let i=0;i<4;i++){ const z=i/3, L=10+z*n*W*.17; arrow(g,flip>0?8:W-8,sea-12-z*(h-14),flip,0,L+10,5,'#ffc928') }
+  g.font='600 13px Barlow,Arial,sans-serif'; g.textBaseline='middle'; const lab=(t,x,y,al)=>{ g.textAlign=al; g.lineWidth=3; g.strokeStyle='rgba(6,32,63,.75)'; g.strokeText(t,x,y); g.fillStyle='#fff'; g.fillText(t,x,y) };
+  if(!s.c.land) lab(F(e.T)+' water',8,H-13,'left'); if(dr>.3) lab('Dry air',flip>0?W-8:8,sea-h*.42,flip>0?'right':'left'); if(e.S>9) lab('Shear',flip>0?8:W-8,12,flip>0?'left':'right');
+}
+// ---- everything that shows numbers
+function ui(){
+  const e=Sim.env(s), p=Sim.parts(s,e), tot=Object.values(p).reduce((a,b)=>a+b,0), i=Sim.cat(s.V), c=Sim.CATS[i];
+  $('cat').textContent=s.et>.6?'Post-tropical':s.V<20?'Remnants':c[1]; $('cat').style.background=c[2]; $('cat').className='cond'+([1,5,6].includes(i)?' w':'');
+  $('wind').innerHTML=`${w5(s.V)}<small>${unit==='mph'?'mph':'kt'}</small>`; $('pr').textContent=Sim.pres(s.V)+' mb'; const m=document.querySelector('#say b'), tx=say(p,e,tot); if(m.textContent!==tx) m.textContent=tx;
+  $('clock').textContent='Day '+(Math.floor(s.t/24)+1)+', hour '+Math.floor(s.t%24); $('play').textContent=playing?'Pause':'Play'; $('whyu').textContent=`${unit} per day at the current rate`;
+  for(const [,r] of G) for(const [k,,a,b,,f,dep] of r){ const v=k==='V'?s.V:s.c[k], el=$(k); if(document.activeElement!==el||playing||+el.value!==v) el.value=v; if(f) $('o-'+k).textContent=k==='V'?w5(v)+' '+(unit==='mph'?'mph':'kt'):f(v); if(dep) el.parentNode.classList.toggle('off',!s.c[dep]) }
+  $('land').setAttribute('aria-pressed',!!s.c.land); $('land').textContent=s.c.land?'Back over water':'Move over land'; $('erc').disabled=s.V<83||!!s.c.land; $('erc').classList.toggle('off',$('erc').disabled);
+  document.querySelectorAll('#pre button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.p===preset)); document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.m===mode));
+  why(p,tot); chart();
+}
+function paint(){
+  const e=Sim.env(s); if(view){ const c=$('gl'), d=fit(c,1.5), c2=s.c, q=290*Math.PI/180;
+    view.draw({res:[c.width,c.height],ctr:[.5,.5],sc:scale()*d,T,V:s.V/140,tilt:s.tilt,sh:[e.ux,e.uy],W:s.dry,amb:cl((62-c2.rh)/32),dA:c2.dryA/100,dD:c2.dryD/300,tA:c2.trA/100,tD:c2.trD/300,mdir:[Math.sin(q),Math.cos(q)],land:sm(0,1,s.landT),sst:cl((e.T-22)/8.5),erc:s.erc<0?0:s.erc/16,size:s.size,et:s.et,wk:c2.speed/10,mode}) }
+  overlay(e); side(e);
+}
+let last=0, lu=0, acc=0;
+function frame(t){
+  requestAnimationFrame(frame); const dt=Math.min(.1,(t-last)/1000); if(dt<.028) return; last=t;
+  if(!calm) T+=dt*(.7+.5*cl(s.V/140));
+  if(playing){ acc+=dt*+$('spd').value; const n=Math.floor(acc/Sim.DT); if(n){ acc-=n*Sim.DT; adv(s.t+n*Sim.DT); dirty=true } if(s.t>=Sim.END){ playing=false; dirty=true } }
+  if(dirty&&t-lu>70){ lu=t; dirty=false; if(playing) fut=Sim.path(s); ui() }
+  if(!document.hidden) paint();
+}
+const boot=d=>{
+  load(Q.get('scenario')||'shear',false); if(d&&d.s){ s=d.s; s0=d.s0; preset=d.preset; hist=[Sim.clone(s)]; mode=d.mode; unit=d.unit; $('unit').value=unit; refresh() } else seek(Q.has('scenario')?0:36);
+  if(Q.get('view')) mode=['visible','infrared','vapor'].indexOf(Q.get('view')); if(mode<0) mode=0; if(Q.has('clean')) clean(true); playing=Q.has('play'); requestAnimationFrame(frame);
+};
+window.SIM={get s(){return s},seek,load,set mode(m){mode=m;dirty=true},change};
+const h=window.claude?.hot; h?.snapshot?.(()=>({s,s0,preset,mode,unit}));
+new ResizeObserver(()=>{dirty=true}).observe($('chart'));
+const im=new Image(); im.onload=()=>{ try{ view=StormView($('gl'),im) }catch(x){ console.error(x) } if(!view) document.querySelector('#say b').textContent='This browser cannot draw the satellite view' }; im.src=window.FLORENCE;
+h?.ready?h.ready(boot):boot(h?.data);
+}
+</script></body></html>
