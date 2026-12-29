@@ -218,7 +218,7 @@ function stamp(bad){const el=$('stamp');el.className=bad?'bad':'';
 (async()=>{
   const key=()=>'cwgWarnMap.'+YEAR();
   try{const c=JSON.parse(localStorage.getItem(key()));if(c){S.data=c.data;S.at=new Date(c.at);stamp();}}catch(e){}
-  draw();
+  draw(); if(ANIM) play();
   for(;;){
     let ok=false;
     try{const d=await load(YEAR());const at=new Date();ok=true;try{localStorage.setItem(key(),JSON.stringify({at:+at,data:d}));}catch(e){}
